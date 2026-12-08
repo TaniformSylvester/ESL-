@@ -24,6 +24,14 @@ ErrorDocument 500 /500.php
 # Serve a clean /sitemap.xml URL from the dynamic sitemap.php generator
 <IfModule mod_rewrite.c>
     RewriteEngine On
+
+    # One address for the whole site: send www.teachluma.com to
+    # https://teachluma.com in a single permanent redirect, so search engines
+    # never index two copies of a page. (Needs the www DNS record and an
+    # AutoSSL certificate that covers www.)
+    RewriteCond %{HTTP_HOST} ^www\.teachluma\.com$ [NC]
+    RewriteRule ^(.*)$ https://teachluma.com/$1 [L,R=301]
+
     RewriteRule ^sitemap\.xml$ sitemap.php [L]
 </IfModule>
 
