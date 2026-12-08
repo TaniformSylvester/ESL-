@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" role="img" aria-label="What Time Is It?">
+  <defs><linearGradient id="ttBg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#172A6E"/><stop offset="100%" stop-color="#0F1D52"/></linearGradient></defs>
+  <rect width="400" height="225" fill="url(#ttBg)"/>
+  <circle cx="370" cy="30" r="62" fill="#fff" opacity=".06"/><circle cx="25" cy="200" r="55" fill="#fff" opacity=".06"/>
+  <g transform="translate(128 112)">
+    <circle r="84" fill="#fff" stroke="#FBB829" stroke-width="7"/>
+    <g stroke="#172A6E" stroke-width="4" stroke-linecap="round">
+      <line x1="0" y1="-74" x2="0" y2="-64"/><line x1="74" y1="0" x2="64" y2="0"/><line x1="0" y1="74" x2="0" y2="64"/><line x1="-74" y1="0" x2="-64" y2="0"/>
+    </g>
+    <g font-family="Arial, sans-serif" font-size="18" font-weight="800" fill="#172A6E" text-anchor="middle">
+      <text x="0" y="-44">12</text><text x="50" y="6">3</text><text x="0" y="57">6</text><text x="-50" y="6">9</text>
+    </g>
+    <line x1="0" y1="0" x2="0" y2="62" stroke="#E07A10" stroke-width="6" stroke-linecap="round"/>
+    <line x1="0" y1="0" x2="0" y2="-40" stroke="#172A6E" stroke-width="9" stroke-linecap="round" transform="rotate(105)"/>
+    <circle r="7" fill="#FBB829" stroke="#172A6E" stroke-width="2"/>
+  </g>
+  <g font-family="Arial, sans-serif" font-weight="800" text-anchor="middle">
+    <rect x="240" y="58" width="128" height="54" rx="14" fill="#FBB829"/><text x="304" y="95" font-size="30" fill="#172A6E">3:30</text>
+    <rect x="240" y="124" width="128" height="44" rx="22" fill="#fff" opacity=".16"/><text x="304" y="153" font-size="18" fill="#fff">half past 3</text>
+  </g>
+</svg>
