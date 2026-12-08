@@ -34,3 +34,6 @@ Thumbs.db
 /automation/.cache/
 /automation/specs/work/
 __pycache__/
+
+# Deployment packages handed to the site owner (never committed)
+/*-deploy.zip
