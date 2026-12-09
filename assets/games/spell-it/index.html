@@ -1,0 +1,1554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, indexifembedded">
+<title>Spell It! — TeachLuma Games</title>
+<style>
+  :root {
+    --tlfx-accent: var(--subject-math);
+    --brand-primary: #2563eb;
+    --brand-secondary: #f59e0b;
+    --brand-success: #16a34a;
+    --brand-danger: #dc2626;
+    --brand-bg-soft: #f8fafc;
+    --subject-math: #7c3aed;
+    --subject-math-dark: #5b21b6;
+    --ink: #1f2937;
+    --ink-soft: #64748b;
+    --border: #e2e8f0;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+    color: var(--ink);
+    background: var(--brand-bg-soft);
+    overflow-x: hidden;
+  }
+
+  #app {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  #app:fullscreen,
+  #app:-webkit-full-screen {
+    background: var(--brand-bg-soft);
+  }
+
+  .hidden { display: none !important; }
+
+  /* -----------------------------------------------------------------
+     Top bar
+     ----------------------------------------------------------------- */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.6rem 0.9rem;
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .topbar-title {
+    font-weight: 700;
+    font-size: clamp(0.9rem, 2vw, 1.15rem);
+    color: var(--subject-math-dark);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .icon-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: clamp(0.85rem, 1.6vw, 1rem);
+    font-weight: 600;
+    padding: 0.5rem 0.8rem;
+    border-radius: 0.5rem;
+    border: 2px solid var(--border);
+    background: #fff;
+    color: var(--ink);
+    cursor: pointer;
+    line-height: 1;
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+
+  .icon-btn:hover { border-color: var(--subject-math); color: var(--subject-math); }
+  .icon-btn:focus-visible { outline: 3px solid var(--subject-math); outline-offset: 2px; }
+
+  .topbar-actions { display: flex; gap: 0.5rem; }
+
+  /* -----------------------------------------------------------------
+     Shared "screen" layout
+     ----------------------------------------------------------------- */
+  .screen {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 1.25rem 1rem 2rem;
+    width: 100%;
+  }
+
+  .screen-inner {
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  /* -----------------------------------------------------------------
+     Start screen
+     ----------------------------------------------------------------- */
+  .start-hero {
+    text-align: center;
+    margin-bottom: 1.75rem;
+  }
+
+  .start-hero h1 {
+    font-size: clamp(1.75rem, 5vw, 2.75rem);
+    font-weight: 800;
+    margin: 0 0 0.35rem;
+    color: var(--subject-math-dark);
+    letter-spacing: -0.01em;
+  }
+
+  .start-hero p {
+    font-size: clamp(1rem, 2.2vw, 1.2rem);
+    color: var(--ink-soft);
+    margin: 0;
+    font-weight: 600;
+  }
+
+  .option-group {
+    margin-bottom: 1.5rem;
+  }
+
+  .option-group-label {
+    display: block;
+    font-size: clamp(0.85rem, 1.8vw, 1rem);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ink-soft);
+    margin-bottom: 0.6rem;
+  }
+
+  .option-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.6rem;
+  }
+
+  .option-btn {
+    font-size: clamp(0.95rem, 2vw, 1.1rem);
+    font-weight: 700;
+    padding: 0.9rem 0.5rem;
+    border-radius: 0.65rem;
+    border: 2.5px solid var(--border);
+    background: #fff;
+    color: var(--ink);
+    cursor: pointer;
+    min-height: 56px;
+    touch-action: manipulation;
+    transition: border-color 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+  }
+
+  .option-btn:hover { border-color: var(--subject-math); }
+  .option-btn:focus-visible { outline: 3px solid var(--subject-math); outline-offset: 2px; }
+
+  .option-btn[aria-pressed="true"] {
+    background: var(--subject-math);
+    border-color: var(--subject-math);
+    color: #fff;
+  }
+
+  .option-btn-stacked { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem; line-height: 1.15; }
+  .option-btn-stacked .opt-sub { font-size: 0.7em; font-weight: 600; opacity: 0.8; }
+
+  .start-btn {
+    display: block;
+    width: 100%;
+    font-size: clamp(1.15rem, 3vw, 1.5rem);
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    padding: 1.1rem 1rem;
+    border-radius: 0.75rem;
+    border: none;
+    background: var(--subject-math);
+    color: #fff;
+    cursor: pointer;
+    min-height: 64px;
+    touch-action: manipulation;
+    transition: background-color 0.12s ease, transform 0.08s ease;
+  }
+
+  .start-btn:hover { background: var(--subject-math-dark); }
+  .start-btn:active { transform: scale(0.98); }
+  .start-btn:focus-visible { outline: 3px solid var(--subject-math-dark); outline-offset: 3px; }
+
+  /* -----------------------------------------------------------------
+     Play screen — HUD
+     ----------------------------------------------------------------- */
+  .hud {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+    flex-wrap: wrap;
+  }
+
+  .hud-stat {
+    font-size: clamp(0.95rem, 2vw, 1.2rem);
+    font-weight: 700;
+    color: var(--ink-soft);
+    white-space: nowrap;
+  }
+
+  .hud-stat strong { color: var(--ink); }
+
+  .hud-streak { color: var(--brand-secondary); }
+
+  @keyframes streakPop {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.25); }
+    100% { transform: scale(1); }
+  }
+
+  .hud-streak.pop { animation: streakPop 0.4s ease; }
+
+  .progress-track {
+    width: 100%;
+    height: 10px;
+    border-radius: 999px;
+    background: var(--border);
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--subject-math);
+    border-radius: 999px;
+    transition: width 0.25s ease;
+  }
+
+  .timer-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .timer-track {
+    flex: 1;
+    height: 14px;
+    border-radius: 999px;
+    background: var(--border);
+    overflow: hidden;
+  }
+
+  .timer-fill {
+    height: 100%;
+    background: var(--brand-secondary);
+    border-radius: 999px;
+    transition: width 1s linear;
+  }
+
+  .timer-fill.urgent { background: var(--brand-danger); }
+
+  .timer-label {
+    font-size: clamp(0.95rem, 2vw, 1.15rem);
+    font-weight: 800;
+    color: var(--ink-soft);
+    min-width: 2.2ch;
+    text-align: right;
+  }
+
+  .game-display {
+    display: flex;
+    justify-content: center;
+    margin: 0.25rem 0 1rem;
+  }
+
+  .ss-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    min-width: clamp(160px, 40vw, 230px);
+    padding: 0.9rem 1.5rem 1rem;
+    border-radius: 1.4rem;
+    background: #fff;
+    border: 3px solid var(--border);
+    box-shadow: 0 6px 0 #EDE3D0;
+  }
+
+  .ss-emoji {
+    font-size: clamp(3.6rem, 13vw, 5.6rem);
+    line-height: 1.1;
+  }
+
+  .ss-name {
+    font-size: clamp(1.3rem, 4vw, 1.9rem);
+    font-weight: 800;
+    color: var(--subject-math-dark);
+  }
+
+  .answers.answers-three {
+    grid-template-columns: repeat(3, 1fr);
+    max-width: 640px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  @media (max-width: 479.98px) {
+    .answers.answers-three { grid-template-columns: 1fr; max-width: 320px; }
+  }
+
+  .fact {
+    text-align: center;
+    min-height: 1.4rem;
+    margin: -0.5rem auto 0;
+    max-width: 560px;
+    font-weight: 700;
+    color: var(--ink-soft);
+  }
+
+  .question {
+    text-align: center;
+    font-size: clamp(1.2rem, 3.5vw, 1.75rem);
+    font-weight: 800;
+    color: var(--ink);
+    margin: 0.5rem 0 1.75rem;
+    letter-spacing: -0.01em;
+    line-height: 1.25;
+  }
+
+  .answers {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.85rem;
+    margin-bottom: 1.25rem;
+  }
+
+  @media (min-width: 640px) {
+    .answers { grid-template-columns: repeat(4, 1fr); }
+  }
+
+  .answers.answers-compact {
+    grid-template-columns: repeat(2, 1fr);
+    max-width: 420px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .answer-btn {
+    /* Category labels ("⚙️ Non-living") must stay on one line. */
+    font-size: clamp(1.1rem, 4.2vw, 1.5rem);
+    white-space: nowrap;
+    font-weight: 800;
+    padding: 1rem 0.5rem;
+    min-height: clamp(4.5rem, 14vw, 6.5rem);
+    border-radius: 0.85rem;
+    border: 3px solid var(--subject-math);
+    background: #fff;
+    color: var(--subject-math);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color 0.12s ease, color 0.12s ease, transform 0.08s ease;
+  }
+
+  .answer-btn:hover:not(:disabled) { background: var(--subject-math); color: #fff; }
+  .answer-btn:active:not(:disabled) { transform: scale(0.97); }
+  .answer-btn:focus-visible { outline: 3px solid var(--subject-math-dark); outline-offset: 3px; }
+  .answer-btn:disabled { cursor: default; }
+
+  .answer-btn.correct {
+    background: var(--brand-success);
+    border-color: var(--brand-success);
+    color: #fff;
+    opacity: 1;
+  }
+
+  .answer-btn.incorrect {
+    background: var(--brand-danger);
+    border-color: var(--brand-danger);
+    color: #fff;
+    opacity: 1;
+  }
+
+  .answer-btn.dimmed { opacity: 0.45; }
+
+  .feedback {
+    text-align: center;
+    font-size: clamp(1.15rem, 3vw, 1.6rem);
+    font-weight: 800;
+    min-height: 2.2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+
+  .feedback.correct { color: var(--brand-success); }
+  .feedback.incorrect { color: var(--brand-danger); }
+
+  /* -----------------------------------------------------------------
+     Results screen
+     ----------------------------------------------------------------- */
+  .results-emoji { font-size: clamp(3rem, 8vw, 4.5rem); margin-bottom: 0.5rem; }
+
+  .results-score {
+    font-size: clamp(2rem, 6vw, 3rem);
+    font-weight: 800;
+    color: var(--subject-math-dark);
+    margin: 0 0 0.25rem;
+  }
+
+  .results-detail {
+    font-size: clamp(1rem, 2.2vw, 1.2rem);
+    color: var(--ink-soft);
+    font-weight: 600;
+    margin: 0 0 1.75rem;
+    text-align: center;
+  }
+
+  .results-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  @media (min-width: 480px) {
+    .results-actions { flex-direction: row; }
+  }
+
+  .btn-secondary {
+    flex: 1;
+    font-size: clamp(1rem, 2.4vw, 1.2rem);
+    font-weight: 700;
+    padding: 0.9rem 1rem;
+    border-radius: 0.75rem;
+    border: 2.5px solid var(--subject-math);
+    background: #fff;
+    color: var(--subject-math);
+    cursor: pointer;
+    min-height: 56px;
+    touch-action: manipulation;
+  }
+
+  .btn-secondary:hover { background: var(--brand-bg-soft); }
+  .btn-secondary:focus-visible { outline: 3px solid var(--subject-math); outline-offset: 2px; }
+
+  .btn-primary-lg {
+    flex: 1;
+    font-size: clamp(1rem, 2.4vw, 1.2rem);
+    font-weight: 700;
+    padding: 0.9rem 1rem;
+    border-radius: 0.75rem;
+    border: none;
+    background: var(--subject-math);
+    color: #fff;
+    cursor: pointer;
+    min-height: 56px;
+    touch-action: manipulation;
+  }
+
+  .btn-primary-lg:hover { background: var(--subject-math-dark); }
+  .btn-primary-lg:focus-visible { outline: 3px solid var(--subject-math-dark); outline-offset: 2px; }
+
+  .center-text { text-align: center; }
+
+  @media (max-height: 760px) and (min-height: 481px) {
+    .screen { padding: 0.9rem 1rem 1.25rem; }
+    .start-hero { margin-bottom: 1.1rem; }
+    .option-group { margin-bottom: 1rem; }
+    .option-btn { padding: 0.7rem 0.5rem; min-height: 48px; }
+    .start-btn { padding: 0.85rem 1rem; min-height: 56px; }
+  }
+
+  @media (max-height: 760px) and (min-height: 481px) and (min-width: 700px) {
+    .option-groups-wrap {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.2rem 1.5rem;
+    }
+    .option-group { margin-bottom: 0.85rem; }
+  }
+
+  @media (max-height: 480px) and (orientation: landscape) {
+    .topbar { padding: 0.25rem 0.75rem; }
+    .icon-btn { min-height: 32px; padding: 0.3rem 0.6rem; font-size: 0.8rem; }
+    .screen { padding: 0.4rem 1rem; justify-content: flex-start; }
+
+    .start-hero { margin-bottom: 0.4rem; }
+    .start-hero h1 { font-size: clamp(1.1rem, 3vw, 1.6rem); margin-bottom: 0.1rem; }
+    .start-hero p { font-size: clamp(0.7rem, 1.8vw, 0.85rem); }
+
+    .option-groups-wrap {
+      display: flex;
+      gap: 0.75rem;
+      margin-bottom: 0.4rem;
+    }
+    .option-group { flex: 1; margin-bottom: 0; }
+    .option-group-label { font-size: 0.65rem; margin-bottom: 0.2rem; }
+    .option-row { grid-template-columns: 1fr; gap: 0.25rem; }
+    .option-btn { min-height: 30px; padding: 0.25rem; font-size: 0.75rem; border-width: 2px; }
+
+    .start-btn { min-height: 38px; padding: 0.45rem 1rem; font-size: 1rem; }
+
+    .hud { margin-bottom: 0.4rem; }
+    .progress-track { margin-bottom: 0.5rem; }
+    .timer-wrap { margin-bottom: 0.5rem; }
+    .ss-card { padding: 0.3rem 1rem; }
+    .ss-emoji { font-size: 2.4rem; }
+    .ss-name { font-size: 1.05rem; }
+    .fact { font-size: 0.8rem; margin-top: -0.3rem; }
+    .question { margin: 0.15rem 0 0.5rem; font-size: clamp(1rem, 3.5vw, 1.4rem); }
+    .answers { gap: 0.5rem; margin-bottom: 0.6rem; }
+    .answer-btn { min-height: clamp(2.5rem, 10vw, 3.5rem); font-size: clamp(1rem, 3.5vw, 1.4rem); }
+    .feedback { min-height: 1.6rem; font-size: 1.1rem; }
+
+    .results-emoji { font-size: 2rem; margin-bottom: 0.25rem; }
+    .results-score { font-size: 1.5rem; margin-bottom: 0.15rem; }
+    .results-detail { margin-bottom: 0.75rem; }
+  }
+
+  @media (max-height: 480px) and (orientation: landscape) and (max-width: 560px) {
+    .option-groups-wrap { flex-direction: column; gap: 0.2rem; }
+    .option-group-label { margin-bottom: 0.1rem; }
+    .option-row { grid-template-columns: repeat(3, 1fr); }
+    .option-btn { min-height: 26px; padding: 0.15rem; }
+  }
+
+  @media (min-width: 1200px) {
+    .screen-inner { max-width: 900px; }
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px; height: 1px;
+    padding: 0; margin: -1px;
+    overflow: hidden;
+    clip: rect(0,0,0,0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* -----------------------------------------------------------------
+     Shared extras for the word, clock and sentence games
+     ----------------------------------------------------------------- */
+  .word-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    min-width: clamp(180px, 46vw, 300px);
+    max-width: 100%;
+    padding: 0.9rem 1.5rem 1rem;
+    border-radius: 1.4rem;
+    background: #fff;
+    border: 3px solid var(--border);
+    box-shadow: 0 6px 0 #EDE3D0;
+    text-align: center;
+  }
+
+  .word-emoji { font-size: clamp(3.2rem, 12vw, 5rem); line-height: 1.1; }
+  .word-main { font-size: clamp(1.6rem, 5.5vw, 2.6rem); font-weight: 800; color: var(--subject-math-dark); line-height: 1.15; }
+  .word-sub { font-size: clamp(0.95rem, 2.4vw, 1.15rem); font-weight: 700; color: var(--ink-soft); }
+  .word-sentence { font-size: clamp(1.25rem, 4vw, 1.9rem); font-weight: 800; color: var(--subject-math-dark); line-height: 1.35; }
+  .blank {
+    display: inline-block;
+    min-width: 2.2em;
+    border-bottom: 4px solid var(--tl-yellow-dark, #EDA412);
+    color: var(--tl-orange-ink, #B4530F);
+    padding: 0 0.15em;
+    margin: 0 0.08em;
+  }
+  .spell-word { letter-spacing: 0.12em; font-size: clamp(2.2rem, 8vw, 3.4rem); font-weight: 800; color: var(--subject-math-dark); }
+  .spell-word .blank { min-width: 1em; letter-spacing: 0.05em; }
+
+  .hear-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font: inherit;
+    font-weight: 800;
+    font-size: clamp(0.95rem, 2.2vw, 1.1rem);
+    padding: 0.45rem 1rem;
+    min-height: 44px;
+    border-radius: 999px;
+    border: none;
+    background: var(--tl-yellow, #FBB829);
+    color: var(--tl-navy, #172A6E);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .hear-btn:focus-visible { outline: 3px solid var(--tl-navy, #172A6E); outline-offset: 2px; }
+
+  .clock-svg { width: clamp(170px, 42vw, 250px); height: auto; display: block; }
+
+  /* Long answers (phrases and sentences) wrap and sit in fewer columns. */
+  .answers.answers-long { grid-template-columns: 1fr; max-width: 640px; margin-left: auto; margin-right: auto; }
+  @media (min-width: 640px) { .answers.answers-long { grid-template-columns: 1fr 1fr; } }
+  .answers.answers-long .answer-btn { white-space: normal; font-size: clamp(1rem, 3vw, 1.25rem); min-height: 4rem; line-height: 1.25; padding: 0.75rem 0.9rem; }
+
+  /* Sentence Builder tiles */
+  .order-wrap { display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1rem; }
+  .order-answer {
+    min-height: 4.4rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.7rem;
+    border-radius: 1rem;
+    border: 3px dashed var(--tl-border, #EEE6D6);
+    background: #fff;
+  }
+  .order-answer.correct { border-style: solid; border-color: var(--brand-success); background: #ECFDF3; }
+  .order-answer.incorrect { border-style: solid; border-color: var(--brand-danger); background: #FEF2F2; }
+  .order-placeholder { color: var(--ink-soft); font-weight: 700; }
+  .order-bank { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; min-height: 3.6rem; }
+  .tile {
+    font-family: var(--tl-font-display, inherit);
+    font-size: clamp(1.15rem, 3.6vw, 1.6rem);
+    font-weight: 700;
+    padding: 0.55rem 0.95rem;
+    min-height: 52px;
+    border-radius: 0.8rem;
+    border: 3px solid var(--tl-navy, #172A6E);
+    background: #fff;
+    color: var(--tl-navy, #172A6E);
+    box-shadow: 0 4px 0 var(--tl-navy, #172A6E);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .tile:hover:not(:disabled) { background: var(--tl-navy-soft, #E8ECF8); }
+  .tile:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--tl-navy, #172A6E); }
+  .tile:focus-visible { outline: 3px solid var(--tl-yellow-dark, #EDA412); outline-offset: 2px; }
+  .tile:disabled { cursor: default; }
+  .order-answer .tile { background: var(--tl-navy-soft, #E8ECF8); }
+  .order-answer.correct .tile { border-color: var(--brand-success); box-shadow: 0 4px 0 #125A2E; color: #125A2E; background: #fff; }
+  .order-answer.incorrect .tile { border-color: var(--brand-danger); box-shadow: 0 4px 0 #9E2323; color: #9E2323; background: #fff; }
+  .order-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 0.6rem; max-width: 520px; width: 100%; margin: 0 auto; }
+  .order-actions button { min-height: 56px; font-size: clamp(1rem, 2.6vw, 1.2rem); }
+  .order-actions button:disabled { opacity: 0.5; cursor: default; }
+
+  @media (max-height: 480px) and (orientation: landscape) {
+    .word-card { padding: 0.3rem 1rem; }
+    .word-emoji { font-size: 2.2rem; }
+    .word-main, .spell-word { font-size: 1.4rem; }
+    .word-sentence { font-size: 1.05rem; }
+    .clock-svg { width: 120px; }
+    .tile { min-height: 38px; padding: 0.3rem 0.6rem; font-size: 1rem; }
+    .order-answer { min-height: 3rem; padding: 0.4rem; }
+    .order-actions button { min-height: 40px; }
+  }
+</style>
+<link rel="stylesheet" href="../shared/game-theme.css?v=1">
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <span class="topbar-title"><a class="topbar-home" href="../../../games.php" target="_top" aria-label="All TeachLuma games"><img src="../../brand/teachluma-icon.svg" alt="" width="32" height="30"></a><span class="topbar-name">Spell It!</span></span>
+    <div class="topbar-actions">
+      <button type="button" class="icon-btn" id="muteBtn" aria-pressed="false" aria-label="Mute sound">🔊<span class="sr-only"> Sound on</span></button>
+      <button type="button" class="icon-btn" id="fullscreenBtn" aria-label="Enter fullscreen">⛶ Fullscreen</button>
+    </div>
+  </div>
+
+  <!-- START SCREEN -->
+  <section class="screen" id="screenStart" aria-label="Spell It! setup">
+    <div class="screen-inner">
+      <div class="start-hero">
+        <h1>Spell It!</h1>
+        <p>Kindergarten&ndash;Grade 2 English &middot; Phonics &amp; Spelling with Pictures</p>
+      </div>
+
+      <div class="option-groups-wrap">
+        <div class="option-group" role="group" aria-labelledby="modeLabel">
+          <span class="option-group-label" id="modeLabel">Choose your game</span>
+          <div class="option-row" id="modeGroup">
+            <button type="button" class="option-btn" data-value="first" aria-pressed="true">First sound</button>
+            <button type="button" class="option-btn" data-value="vowel" aria-pressed="false">Vowels</button>
+            <button type="button" class="option-btn" data-value="digraph" aria-pressed="false">sh ch th</button>
+          </div>
+        </div>
+
+        <div class="option-group" role="group" aria-labelledby="difficultyLabel">
+          <span class="option-group-label" id="difficultyLabel">Difficulty</span>
+          <div class="option-row" id="difficultyGroup">
+            <button type="button" class="option-btn option-btn-stacked" data-value="easy" aria-pressed="false">
+              <span>Easy</span><span class="opt-sub">3-letter words</span>
+            </button>
+            <button type="button" class="option-btn option-btn-stacked" data-value="medium" aria-pressed="true">
+              <span>Medium</span><span class="opt-sub">4-letter words</span>
+            </button>
+            <button type="button" class="option-btn option-btn-stacked" data-value="hard" aria-pressed="false">
+              <span>Hard</span><span class="opt-sub">blends &amp; teams</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="option-group" role="group" aria-labelledby="countLabel">
+          <span class="option-group-label" id="countLabel">Questions</span>
+          <div class="option-row" id="countGroup">
+            <button type="button" class="option-btn" data-value="10" aria-pressed="true">10</button>
+            <button type="button" class="option-btn" data-value="15" aria-pressed="false">15</button>
+            <button type="button" class="option-btn" data-value="20" aria-pressed="false">20</button>
+          </div>
+        </div>
+
+        <div class="option-group" role="group" aria-labelledby="timerLabel">
+          <span class="option-group-label" id="timerLabel">Timer per question</span>
+          <div class="option-row" id="timerGroup">
+            <button type="button" class="option-btn" data-value="0" aria-pressed="true">Off</button>
+            <button type="button" class="option-btn" data-value="10" aria-pressed="false">10 sec</button>
+            <button type="button" class="option-btn" data-value="20" aria-pressed="false">20 sec</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="start-actions">
+        <button type="button" class="start-btn" id="startBtn">▶ Start Game</button>
+        <button type="button" class="start-btn start-btn-teams" id="startTeamsBtn" aria-label="Play in two teams">👥 2 Teams</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- PLAY SCREEN -->
+  <section class="screen hidden" id="screenPlay" aria-label="Spell It! gameplay">
+    <div class="screen-inner">
+      <div class="hud">
+        <span class="hud-stat" id="hudCounter" aria-live="polite">Question <strong>1</strong> / 10</span>
+        <span class="hud-stat hidden" id="hudTeam" aria-live="polite"></span>
+        <span class="hud-stat hud-streak hidden" id="hudStreak">🔥 <strong id="hudStreakCount">0</strong> streak</span>
+        <span class="hud-stat">Score: <strong id="hudScore">0</strong></span>
+      </div>
+      <div class="progress-track" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100" id="progressTrack">
+        <div class="progress-fill" id="progressFill" style="width:0%"></div>
+      </div>
+
+      <div class="timer-wrap hidden" id="timerWrap">
+        <div class="timer-track" role="progressbar" aria-label="Time remaining" aria-valuemin="0" aria-valuemax="100" id="timerTrack">
+          <div class="timer-fill" id="timerFill" style="width:100%"></div>
+        </div>
+        <span class="timer-label" id="timerLabelText">10</span>
+      </div>
+
+      <div class="game-display" id="gameDisplay" aria-live="polite"></div>
+
+      <p class="question" id="questionText" aria-live="polite">&nbsp;</p>
+
+      <div class="answers" id="answersGrid">
+        <button type="button" class="answer-btn" data-index="0"></button>
+        <button type="button" class="answer-btn" data-index="1"></button>
+        <button type="button" class="answer-btn" data-index="2"></button>
+        <button type="button" class="answer-btn" data-index="3"></button>
+      </div>
+
+      <div class="order-wrap hidden" id="orderWrap">
+        <div class="order-answer" id="orderAnswer" aria-label="Your sentence"></div>
+        <div class="order-bank" id="orderBank" aria-label="Word tiles"></div>
+        <div class="order-actions">
+          <button type="button" class="btn-secondary" id="orderUndo">↩ Undo</button>
+          <button type="button" class="btn-primary-lg" id="orderCheck">✔ Check</button>
+        </div>
+      </div>
+
+      <p class="feedback" id="feedbackText" aria-live="assertive">&nbsp;</p>
+      <p class="fact" id="factText" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <!-- RESULTS SCREEN -->
+  <section class="screen hidden" id="screenResults" aria-label="Spell It! results">
+    <div class="screen-inner center-text">
+      <p class="results-emoji" id="resultsEmoji">🎉</p>
+      <p class="results-score" id="resultsScore">8 / 10</p>
+      <p class="results-detail" id="resultsDetail">Great job! That's 80% correct.</p>
+      <div class="results-actions">
+        <button type="button" class="btn-secondary" id="changeSettingsBtn">Change Settings</button>
+        <button type="button" class="btn-primary-lg" id="playAgainBtn">Play Again</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script src="../shared/game-fx.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  // -------------------------------------------------------------------
+  // Small helpers shared by the question decks below.
+  // -------------------------------------------------------------------
+  function randInt(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+
+  function shuffle(arr) {
+    var copy = arr.slice();
+    for (var j = copy.length - 1; j > 0; j--) {
+      var k = Math.floor(Math.random() * (j + 1));
+      var tmp = copy[j];
+      copy[j] = copy[k];
+      copy[k] = tmp;
+    }
+    return copy;
+  }
+
+  function esc(text) {
+    return String(text).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  // Deals items from a shuffled deck without repeats until the deck runs
+  // out, then reshuffles — never showing the same item twice in a row.
+  var decks = {};
+  function drawFrom(key, items) {
+    var d = decks[key];
+    if (!d || d.queue.length === 0) {
+      var fresh = shuffle(items);
+      if (d && d.last !== undefined && fresh.length > 1 && fresh[fresh.length - 1] === d.last) {
+        fresh.unshift(fresh.pop());
+      }
+      d = decks[key] = { queue: fresh, last: d ? d.last : undefined };
+    }
+    var item = d.queue.pop();
+    d.last = item;
+    return item;
+  }
+
+  // Three or four answer choices, shuffled, always containing the answer.
+  function choicesWith(correct, wrong, count) {
+    var picked = shuffle(wrong.filter(function (w) { return w !== correct; })).slice(0, (count || 4) - 1);
+    return shuffle([correct].concat(picked));
+  }
+
+  // -------------------------------------------------------------------
+  // Word decks: [emoji, word with the missing part in brackets].
+  // The picture tells the child which word it is, and the game says the
+  // word aloud, so other letters that happen to make a real word (bat for
+  // a picture of a cat) are still clearly wrong. Emoji are limited to
+  // ones that older phones and tablets show (Unicode 11 and earlier).
+  // -------------------------------------------------------------------
+  var WORDS = {
+    first: {
+      easy: [['🐱', '[c]at'], ['🐶', '[d]og'], ['🐷', '[p]ig'], ['🚌', '[b]us'], ['☀️', '[s]un'], ['🛏️', '[b]ed'],
+             ['📦', '[b]ox'], ['🦊', '[f]ox'], ['🎩', '[h]at'], ['🗺️', '[m]ap'], ['🖊️', '[p]en'], ['🦇', '[b]at'],
+             ['🚐', '[v]an'], ['🐀', '[r]at'], ['🕸️', '[w]eb'], ['🦵', '[l]eg'], ['🥅', '[n]et']],
+      medium: [['🐟', '[f]ish'], ['🥛', '[m]ilk'], ['⚽', '[b]all'], ['🔔', '[b]ell'], ['📖', '[b]ook'], ['🧦', '[s]ock'],
+               ['🦆', '[d]uck'], ['🎁', '[g]ift'], ['✋', '[h]and'], ['🦁', '[l]ion'], ['🐻', '[b]ear'], ['🌙', '[m]oon'],
+               ['🧥', '[c]oat'], ['🚪', '[d]oor'], ['🌽', '[c]orn'], ['🐦', '[b]ird'], ['🐐', '[g]oat']],
+      hard: [['🐸', '[fr]og'], ['🥁', '[dr]um'], ['⭐', '[st]ar'], ['🐍', '[sn]ake'], ['✈️', '[pl]ane'], ['🕐', '[cl]ock'],
+             ['🚆', '[tr]ain'], ['🚚', '[tr]uck'], ['🌳', '[tr]ee'], ['🐌', '[sn]ail'], ['🦀', '[cr]ab'], ['🛷', '[sl]ed'],
+             ['🍇', '[gr]apes'], ['🍞', '[br]ead']]
+    },
+    vowel: {
+      easy: [['🐱', 'c[a]t'], ['🐶', 'd[o]g'], ['🐷', 'p[i]g'], ['🚌', 'b[u]s'], ['☀️', 's[u]n'], ['🛏️', 'b[e]d'],
+             ['📦', 'b[o]x'], ['🦊', 'f[o]x'], ['🎩', 'h[a]t'], ['🗺️', 'm[a]p'], ['🖊️', 'p[e]n'], ['🥅', 'n[e]t'],
+             ['🕸️', 'w[e]b'], ['🦵', 'l[e]g'], ['🚐', 'v[a]n'], ['🐀', 'r[a]t']],
+      medium: [['🐟', 'f[i]sh'], ['🐸', 'fr[o]g'], ['🦆', 'd[u]ck'], ['🥁', 'dr[u]m'], ['🥛', 'm[i]lk'], ['🎁', 'g[i]ft'],
+               ['🧦', 's[o]ck'], ['🔔', 'b[e]ll'], ['✋', 'h[a]nd'], ['🦀', 'cr[a]b'], ['🛷', 'sl[e]d'], ['🕐', 'cl[o]ck'],
+               ['🚚', 'tr[u]ck'], ['🚢', 'sh[i]p']],
+      hard: [['🌳', 'tr[ee]'], ['🐝', 'b[ee]'], ['🐑', 'sh[ee]p'], ['🌙', 'm[oo]n'], ['📖', 'b[oo]k'],
+             ['⛵', 'b[oa]t'], ['🧥', 'c[oa]t'], ['🐐', 'g[oa]t'], ['🌧️', 'r[ai]n'], ['🐌', 'sn[ai]l'], ['🚆', 'tr[ai]n']]
+    },
+    digraph: {
+      easy: [['🚢', '[sh]ip'], ['🐟', 'fi[sh]'], ['👟', '[sh]oe'], ['🐑', '[sh]eep'], ['🐚', '[sh]ell'], ['🦈', '[sh]ark'],
+             ['🐤', '[ch]ick'], ['🧀', '[ch]eese'], ['🍒', '[ch]erry'], ['⛪', '[ch]urch']],
+      medium: [['🛁', 'ba[th]'], ['🦷', 'too[th]'], ['🦆', 'du[ck]'], ['🧦', 'so[ck]'], ['🕐', 'clo[ck]'], ['🚚', 'tru[ck]'],
+               ['🚢', '[sh]ip'], ['🐤', '[ch]ick'], ['🧀', '[ch]eese'], ['🦈', '[sh]ark']],
+      hard: [['🐳', '[wh]ale'], ['💍', 'ri[ng]'], ['🛁', 'ba[th]'], ['🦷', 'too[th]'], ['🐤', 'chi[ck]'], ['🐚', '[sh]ell'],
+             ['🍒', '[ch]erry'], ['🚚', 'tru[ck]'], ['⛪', '[ch]urch'], ['🐟', 'fi[sh]']]
+    }
+  };
+
+  var LETTER_POOLS = {
+    first: { easy: 'b c d f h l m n p r s t v w'.split(' '), medium: 'b c d f g h l m n p r s t w'.split(' '),
+             hard: 'fr dr st sn pl cl tr cr sl gr br fl sp sw'.split(' ') },
+    vowel: { easy: ['a', 'e', 'i', 'o', 'u'], medium: ['a', 'e', 'i', 'o', 'u'], hard: ['ee', 'oo', 'oa', 'ai'] },
+    digraph: { easy: ['sh', 'ch', 'th'], medium: ['sh', 'ch', 'th', 'ck'], hard: ['sh', 'ch', 'th', 'ck', 'wh', 'ng'] }
+  };
+
+  var PROMPTS = {
+    first: 'Which beginning sound is missing?',
+    vowel: 'Which vowel sound is missing?',
+    digraph: 'Which sound is missing?'
+  };
+
+  function spellQuestion(mode, level) {
+    var item = drawFrom(mode + ':' + level, WORDS[mode][level]);
+    var m = item[1].match(/^(.*)\[(.+)\](.*)$/);
+    var before = m[1];
+    var missing = m[2];
+    var after = m[3];
+    var word = before + missing + after;
+    var optionCount = level === 'easy' ? 3 : 4;
+    if (mode === 'digraph' && level === 'easy') { optionCount = 3; }
+    // Single-letter gaps never offer two-letter options and vice versa.
+    var pool = LETTER_POOLS[mode][level].filter(function (p) { return p.length === missing.length; });
+    var choices = choicesWith(missing, pool, optionCount);
+    return {
+      kind: 'mc',
+      emoji: item[0],
+      before: before,
+      gap: missing.length,
+      after: after,
+      word: word,
+      text: PROMPTS[mode],
+      correct: missing,
+      choices: choices,
+      fact: '',
+      sayOnShow: word,
+      sayAfter: word
+    };
+  }
+
+  var GAME = {
+    generate: function (mode, level) {
+      var m = mode === 'mixed' ? ['first', 'vowel', 'digraph'][randInt(0, 2)] : mode;
+      return spellQuestion(m, level);
+    },
+    render: function (q) {
+      var blank = '<span class="blank">' + new Array(q.gap + 1).join('_') + '</span>';
+      return '<div class="word-card"><span class="word-emoji" aria-hidden="true">' + q.emoji + '</span>' +
+        '<span class="spell-word">' + esc(q.before) + blank + esc(q.after) + '</span>' +
+        '<button type="button" class="hear-btn" data-say="' + esc(q.word) + '">🔈 Hear the word</button></div>';
+    }
+  };
+
+  // -------------------------------------------------------------------
+  // Sound — tiny WebAudio-generated tones, no audio files, muted state
+  // persisted locally. Never plays automatically; only ever triggered by
+  // a direct user action (answering, finishing).
+  // -------------------------------------------------------------------
+  var AudioCtx = window.AudioContext || window.webkitAudioContext;
+  var audioCtx = null;
+  var soundOn = true;
+  try {
+    soundOn = localStorage.getItem('spell-it_sound_on') !== '0';
+  } catch (e) { /* localStorage unavailable — default to on, non-fatal */ }
+
+  function getAudioCtx() {
+    if (!AudioCtx) { return null; }
+    if (!audioCtx) { audioCtx = new AudioCtx(); }
+    return audioCtx;
+  }
+
+  function playTone(freq, durationMs, delayMs) {
+    if (!soundOn) { return; }
+    var ctx = getAudioCtx();
+    if (!ctx) { return; }
+    var start = ctx.currentTime + (delayMs || 0) / 1000;
+    var osc = ctx.createOscillator();
+    var gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, start);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(0.18, start + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + durationMs / 1000);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + durationMs / 1000 + 0.02);
+  }
+
+  function soundCorrect() { playTone(660, 120, 0); playTone(880, 160, 110); }
+  function soundIncorrect() { playTone(220, 220, 0); }
+  function soundStreak() { playTone(660, 100, 0); playTone(784, 100, 90); playTone(988, 180, 180); }
+  function soundComplete() { playTone(523, 140, 0); playTone(659, 140, 130); playTone(784, 220, 260); }
+
+  // Read-aloud for the English games (the browser's own voice; silently
+  // skipped where speech isn't available). Kept as a module-level
+  // reference because some mobile WebKit builds garbage-collect an
+  // utterance mid-speech if nothing else holds onto it.
+  var currentUtterance = null;
+  function speak(text) {
+    if (!soundOn || !text || !('speechSynthesis' in window)) { return; }
+    try {
+      var utterance = new SpeechSynthesisUtterance(text);
+      utterance.rate = 0.85;
+      utterance.lang = 'en-US';
+      currentUtterance = utterance;
+      // cancel() right before speak() can silently drop the new utterance
+      // on mobile, so only cancel when something is still speaking.
+      if (speechSynthesis.speaking || speechSynthesis.pending) {
+        speechSynthesis.cancel();
+        window.setTimeout(function () { speechSynthesis.speak(utterance); }, 50);
+      } else {
+        speechSynthesis.speak(utterance);
+      }
+    } catch (e) { /* non-fatal */ }
+  }
+
+  // -------------------------------------------------------------------
+  // Play tracking — lets the TeachLuma admin dashboard show real usage
+  // counts. Fire-and-forget; relative path so the file works unmodified
+  // wherever the site is hosted.
+  // -------------------------------------------------------------------
+  function trackPlay(eventType) {
+    try {
+      fetch('../../../api/game-track.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ slug: 'spell-it', event: eventType })
+      }).catch(function () {});
+    } catch (e) { /* non-fatal */ }
+  }
+
+  // -------------------------------------------------------------------
+  // Fullscreen — feature-detected; hidden on devices without the API.
+  // -------------------------------------------------------------------
+  var appEl = document.getElementById('app');
+  var fullscreenBtn = document.getElementById('fullscreenBtn');
+
+  function requestFs(el) {
+    var fn = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (fn) { var p = fn.call(el); if (p && p.catch) { p.catch(function () {}); } }
+  }
+  function exitFs() {
+    var fn = document.exitFullscreen || document.webkitExitFullscreen;
+    if (fn) { fn.call(document); }
+  }
+  function currentFsElement() {
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+  }
+  var fsSupported = !!(appEl.requestFullscreen || appEl.webkitRequestFullscreen);
+
+  if (!fsSupported) {
+    fullscreenBtn.classList.add('hidden');
+  } else {
+    fullscreenBtn.addEventListener('click', function () {
+      if (currentFsElement()) { exitFs(); } else { requestFs(appEl); }
+    });
+    ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (evt) {
+      document.addEventListener(evt, function () {
+        var active = !!currentFsElement();
+        fullscreenBtn.textContent = active ? '⤢ Exit Fullscreen' : '⛶ Fullscreen';
+        fullscreenBtn.setAttribute('aria-label', active ? 'Exit fullscreen' : 'Enter fullscreen');
+      });
+    });
+  }
+
+  // -------------------------------------------------------------------
+  // Mute toggle
+  // -------------------------------------------------------------------
+  var muteBtn = document.getElementById('muteBtn');
+  function renderMuteBtn() {
+    muteBtn.textContent = soundOn ? '🔊' : '🔇';
+    muteBtn.setAttribute('aria-pressed', soundOn ? 'false' : 'true');
+    muteBtn.setAttribute('aria-label', soundOn ? 'Mute sound' : 'Unmute sound');
+  }
+  renderMuteBtn();
+  muteBtn.addEventListener('click', function () {
+    soundOn = !soundOn;
+    renderMuteBtn();
+    if (!soundOn && 'speechSynthesis' in window) { try { speechSynthesis.cancel(); } catch (e) { /* non-fatal */ } }
+    try { localStorage.setItem('spell-it_sound_on', soundOn ? '1' : '0'); } catch (e) { /* non-fatal */ }
+  });
+
+  // -------------------------------------------------------------------
+  // Screens and start-screen options
+  // -------------------------------------------------------------------
+  var screenStart = document.getElementById('screenStart');
+  var screenPlay = document.getElementById('screenPlay');
+  var screenResults = document.getElementById('screenResults');
+
+  function showScreen(el) {
+    [screenStart, screenPlay, screenResults].forEach(function (s) {
+      s.classList.toggle('hidden', s !== el);
+    });
+  }
+
+  var settings = { mode: 'first', difficulty: 'medium', totalQuestions: 10, timerSeconds: 0 };
+
+  function wireOptionGroup(groupId, settingKey, parse) {
+    var group = document.getElementById(groupId);
+    var buttons = Array.prototype.slice.call(group.querySelectorAll('.option-btn'));
+    buttons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        buttons.forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
+        btn.setAttribute('aria-pressed', 'true');
+        settings[settingKey] = parse(btn.dataset.value);
+      });
+    });
+  }
+
+  wireOptionGroup('modeGroup', 'mode', function (v) { return v; });
+  wireOptionGroup('difficultyGroup', 'difficulty', function (v) { return v; });
+  wireOptionGroup('countGroup', 'totalQuestions', function (v) { return parseInt(v, 10); });
+  wireOptionGroup('timerGroup', 'timerSeconds', function (v) { return parseInt(v, 10); });
+
+  // -------------------------------------------------------------------
+  // Gameplay state
+  // -------------------------------------------------------------------
+  // Optional fun layer (shared/game-fx.js); the game plays normally without it.
+  var FX = window.TLFX || null;
+  var teams = FX ? new FX.Teams() : null;
+  var teamMode = false;
+
+  var state = {
+    index: 0,
+    score: 0,
+    streak: 0,
+    bestStreak: 0,
+    questions: [],
+    locked: false,
+    timerHandle: null,
+    timeLeft: 0,
+    picked: []
+  };
+
+  var hudCounter = document.getElementById('hudCounter');
+  var hudScore = document.getElementById('hudScore');
+  var hudStreak = document.getElementById('hudStreak');
+  var hudStreakCount = document.getElementById('hudStreakCount');
+  var progressFill = document.getElementById('progressFill');
+  var progressTrack = document.getElementById('progressTrack');
+  var timerWrap = document.getElementById('timerWrap');
+  var timerFill = document.getElementById('timerFill');
+  var timerTrack = document.getElementById('timerTrack');
+  var timerLabelText = document.getElementById('timerLabelText');
+  var gameDisplay = document.getElementById('gameDisplay');
+  var questionText = document.getElementById('questionText');
+  var feedbackText = document.getElementById('feedbackText');
+  var factText = document.getElementById('factText');
+  var answersGrid = document.getElementById('answersGrid');
+  var answerButtons = Array.prototype.slice.call(document.querySelectorAll('.answer-btn'));
+  var orderWrap = document.getElementById('orderWrap');
+  var orderAnswer = document.getElementById('orderAnswer');
+  var orderBank = document.getElementById('orderBank');
+  var orderUndo = document.getElementById('orderUndo');
+  var orderCheck = document.getElementById('orderCheck');
+
+  function showFact(q) { factText.textContent = q.fact ? '💡 ' + q.fact : ''; }
+
+  function updateStreakDisplay() {
+    if (teams && teams.enabled) { hudStreak.classList.add('hidden'); return; }
+    hudStreakCount.textContent = String(state.streak);
+    if (state.streak >= 2) {
+      hudStreak.classList.remove('hidden');
+      hudStreak.classList.remove('pop');
+      void hudStreak.offsetWidth;
+      hudStreak.classList.add('pop');
+    } else {
+      hudStreak.classList.add('hidden');
+    }
+  }
+
+  function clearTimer() {
+    if (state.timerHandle) {
+      window.clearInterval(state.timerHandle);
+      state.timerHandle = null;
+    }
+  }
+
+  function startQuestionTimer() {
+    clearTimer();
+    if (!settings.timerSeconds) {
+      timerWrap.classList.add('hidden');
+      return;
+    }
+    timerWrap.classList.remove('hidden');
+    state.timeLeft = settings.timerSeconds;
+    timerLabelText.textContent = String(state.timeLeft);
+    timerFill.style.width = '100%';
+    timerFill.classList.remove('urgent');
+    timerTrack.setAttribute('aria-valuenow', '100');
+
+    state.timerHandle = window.setInterval(function () {
+      state.timeLeft--;
+      var pct = Math.max(0, (state.timeLeft / settings.timerSeconds) * 100);
+      timerFill.style.width = pct + '%';
+      timerTrack.setAttribute('aria-valuenow', String(Math.round(pct)));
+      timerLabelText.textContent = String(Math.max(0, state.timeLeft));
+      if (state.timeLeft <= 3) { timerFill.classList.add('urgent'); }
+      if (state.timeLeft <= 0) {
+        clearTimer();
+        handleTimeout();
+      }
+    }, 1000);
+  }
+
+  // The game's own display (picture, word, clock...). Any element with a
+  // data-say attribute becomes a "Hear it" button for read-aloud.
+  function renderDisplay(q) {
+    gameDisplay.innerHTML = GAME.render(q);
+    Array.prototype.slice.call(gameDisplay.querySelectorAll('[data-say]')).forEach(function (btn) {
+      btn.addEventListener('click', function () { speak(btn.getAttribute('data-say')); });
+    });
+  }
+
+  // --- Sentence-order questions ------------------------------------------
+  function renderOrder(q) {
+    state.picked = [];
+    orderAnswer.className = 'order-answer';
+    orderAnswer.innerHTML = '';
+    orderBank.innerHTML = '';
+    q.tiles.forEach(function (word, i) {
+      var tile = document.createElement('button');
+      tile.type = 'button';
+      tile.className = 'tile';
+      tile.textContent = word;
+      tile.dataset.index = String(i);
+      tile.addEventListener('click', function () { pickTile(tile); });
+      orderBank.appendChild(tile);
+    });
+    drawPicked();
+  }
+
+  function pickTile(tile) {
+    if (state.locked) { return; }
+    if (tile.parentNode === orderBank) {
+      state.picked.push(tile);
+    } else {
+      state.picked.splice(state.picked.indexOf(tile), 1);
+    }
+    drawPicked();
+  }
+
+  function drawPicked() {
+    var q = state.questions[state.index];
+    // Tiles are moved, never re-created: un-picked tiles go back to the
+    // bank, picked ones line up in the answer row in the order chosen.
+    var placeholder = orderAnswer.querySelector('.order-placeholder');
+    if (placeholder) { placeholder.remove(); }
+    Array.prototype.slice.call(orderAnswer.querySelectorAll('.tile')).forEach(function (t) {
+      if (state.picked.indexOf(t) === -1) { orderBank.appendChild(t); }
+    });
+    state.picked.forEach(function (t) { orderAnswer.appendChild(t); });
+    if (state.picked.length === 0) {
+      var hint = document.createElement('span');
+      hint.className = 'order-placeholder';
+      hint.textContent = 'Tap the words in the right order';
+      orderAnswer.appendChild(hint);
+    }
+    // Keep bank tiles in their original shuffled order.
+    Array.prototype.slice.call(orderBank.querySelectorAll('.tile'))
+      .sort(function (a, b) { return a.dataset.index - b.dataset.index; })
+      .forEach(function (t) { orderBank.appendChild(t); });
+    orderUndo.disabled = state.locked || state.picked.length === 0;
+    orderCheck.disabled = state.locked || !q || state.picked.length !== q.tiles.length;
+  }
+
+  orderUndo.addEventListener('click', function () {
+    if (state.locked || state.picked.length === 0) { return; }
+    state.picked.pop();
+    drawPicked();
+  });
+
+  orderCheck.addEventListener('click', function () {
+    if (state.locked) { return; }
+    var q = state.questions[state.index];
+    if (state.picked.length !== q.tiles.length) { return; }
+    var built = state.picked.map(function (t) { return t.textContent; }).join(' ');
+    resolve(q.answers.indexOf(built) !== -1, null);
+  });
+
+  function lockOrder() {
+    Array.prototype.slice.call(orderWrap.querySelectorAll('.tile')).forEach(function (t) { t.disabled = true; });
+    orderUndo.disabled = true;
+    orderCheck.disabled = true;
+  }
+
+  function revealOrder(q, wasCorrect) {
+    orderAnswer.className = 'order-answer ' + (wasCorrect ? 'correct' : 'incorrect');
+    if (!wasCorrect) {
+      if (FX) { FX.shake(orderAnswer); }
+      factText.textContent = '✅ ' + q.answers[0] + (q.fact ? '  💡 ' + q.fact : '');
+    } else {
+      showFact(q);
+    }
+    speak(q.answers[0]);
+  }
+
+  // --- Multiple-choice questions ----------------------------------------
+  function renderChoices(q) {
+    var count = q.choices.length;
+    var long = !!q.wide || q.choices.some(function (c) { return String(c).length > 16; });
+    answerButtons.forEach(function (btn, i) {
+      if (i < count) {
+        btn.className = 'answer-btn';
+        btn.textContent = String(q.choices[i]);
+        btn.dataset.answer = String(q.choices[i]);
+        btn.disabled = false;
+      } else {
+        btn.className = 'answer-btn hidden';
+        btn.disabled = true;
+      }
+    });
+    answersGrid.classList.toggle('answers-long', long);
+    answersGrid.classList.toggle('answers-compact', !long && count === 2);
+    answersGrid.classList.toggle('answers-three', !long && count === 3);
+  }
+
+  function renderQuestion() {
+    var q = state.questions[state.index];
+    questionText.textContent = q.text;
+    questionText.classList.toggle('hidden', !q.text);
+    hudCounter.innerHTML = 'Question <strong>' + (state.index + 1) + '</strong> / ' + settings.totalQuestions;
+    if (teams) { teams.renderTurn(document.getElementById('hudTeam'), state.index); }
+    var progressPct = (state.index / settings.totalQuestions) * 100;
+    progressFill.style.width = progressPct + '%';
+    progressTrack.setAttribute('aria-valuenow', String(Math.round(progressPct)));
+    feedbackText.textContent = ' ';
+    feedbackText.className = 'feedback';
+    factText.textContent = '';
+    state.locked = false;
+
+    renderDisplay(q);
+
+    var isOrder = q.kind === 'order';
+    answersGrid.classList.toggle('hidden', isOrder);
+    orderWrap.classList.toggle('hidden', !isOrder);
+    if (isOrder) { renderOrder(q); } else { renderChoices(q); }
+
+    if (FX) {
+      FX.enter(gameDisplay);
+      FX.enter(isOrder ? orderWrap : answersGrid);
+    }
+    if (q.sayOnShow) { speak(q.sayOnShow); }
+    startQuestionTimer();
+  }
+
+  function buildQuestions() {
+    var list = [];
+    for (var i = 0; i < settings.totalQuestions; i++) {
+      list.push(GAME.generate(settings.mode, settings.difficulty));
+    }
+    return list;
+  }
+
+  function startGame() {
+    clearTimer();
+    state.index = 0;
+    state.score = 0;
+    state.streak = 0;
+    state.bestStreak = 0;
+    state.questions = buildQuestions();
+    if (teams) { teams.reset(teamMode); }
+    hudScore.textContent = teams && teams.enabled ? teams.scoreText() : '0';
+    updateStreakDisplay();
+    showScreen(screenPlay);
+    renderQuestion();
+    trackPlay('started');
+  }
+
+  function lockButtons() {
+    answerButtons.forEach(function (b) { b.disabled = true; });
+  }
+
+  function revealChoices(q, chosenBtn) {
+    answerButtons.forEach(function (b) {
+      if (b.classList.contains('hidden') || b === chosenBtn) { return; }
+      if (b.dataset.answer === String(q.correct)) {
+        b.classList.add('correct');
+      } else {
+        b.classList.add('dimmed');
+      }
+    });
+  }
+
+  function advance(q) {
+    var wait = q.kind === 'order' ? 2600 : 1300;
+    if (q.fact) { wait = Math.max(wait, 3200); }
+    window.setTimeout(function () {
+      state.index++;
+      if (state.index < settings.totalQuestions) {
+        renderQuestion();
+      } else {
+        finishGame();
+      }
+    }, wait);
+  }
+
+  function handleTimeout() {
+    if (state.locked) { return; }
+    state.locked = true;
+    var q = state.questions[state.index];
+    if (q.kind === 'order') {
+      lockOrder();
+      revealOrder(q, false);
+    } else {
+      lockButtons();
+      revealChoices(q, null);
+      showFact(q);
+      if (q.sayAfter) { speak(q.sayAfter); }
+    }
+    feedbackText.textContent = "⏰ Time's Up!";
+    feedbackText.className = 'feedback incorrect';
+    soundIncorrect();
+    state.streak = 0;
+    updateStreakDisplay();
+    advance(q);
+  }
+
+  // One place that scores an answer, for both question kinds.
+  function resolve(isCorrect, btn) {
+    if (state.locked) { return; }
+    state.locked = true;
+    clearTimer();
+    var q = state.questions[state.index];
+
+    if (q.kind === 'order') {
+      lockOrder();
+      revealOrder(q, isCorrect);
+    } else {
+      lockButtons();
+      btn.classList.add(isCorrect ? 'correct' : 'incorrect');
+      if (!isCorrect && FX) { FX.shake(btn); }
+      revealChoices(q, btn);
+      showFact(q);
+      if (q.sayAfter) { speak(q.sayAfter); }
+    }
+
+    var anchor = btn || orderAnswer;
+    if (isCorrect) {
+      state.score++;
+      state.streak++;
+      state.bestStreak = Math.max(state.bestStreak, state.streak);
+      if (teams && teams.enabled) {
+        teams.award(state.index);
+        hudScore.textContent = teams.scoreText();
+      } else {
+        hudScore.textContent = String(state.score);
+      }
+      if (FX) { FX.popText(anchor, '+1'); }
+      updateStreakDisplay();
+
+      if (teams && teams.enabled) {
+        feedbackText.textContent = '✓ Point for ' + FX.TEAM_NAMES[teams.turn(state.index)] + '!';
+        soundCorrect();
+      } else if (state.streak >= 3 && state.streak % 3 === 0) {
+        feedbackText.textContent = '🔥 ' + state.streak + ' in a row!';
+        soundStreak();
+      } else {
+        feedbackText.textContent = '✓ Correct!';
+        soundCorrect();
+      }
+      feedbackText.className = 'feedback correct';
+    } else {
+      feedbackText.textContent = q.kind === 'order' ? '✗ Not quite — here is the right order.' : '✗ Not quite!';
+      feedbackText.className = 'feedback incorrect';
+      soundIncorrect();
+      state.streak = 0;
+      updateStreakDisplay();
+    }
+
+    advance(q);
+  }
+
+  answerButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var q = state.questions[state.index];
+      resolve(btn.dataset.answer === String(q.correct), btn);
+    });
+  });
+
+  // Keyboard: number keys 1-4 pick a visible answer; Enter checks a sentence.
+  document.addEventListener('keydown', function (event) {
+    if (screenPlay.classList.contains('hidden')) { return; }
+    var q = state.questions[state.index];
+    if (!q) { return; }
+    if (q.kind === 'order') {
+      if (event.key === 'Enter' && !orderCheck.disabled) { event.preventDefault(); orderCheck.click(); }
+      if (event.key === 'Backspace' && !orderUndo.disabled) { event.preventDefault(); orderUndo.click(); }
+      return;
+    }
+    var num = parseInt(event.key, 10);
+    if (num >= 1 && num <= 4) {
+      var target = answerButtons[num - 1];
+      if (target && !target.disabled && !target.classList.contains('hidden')) { target.click(); }
+    }
+  });
+
+  function finishGame() {
+    clearTimer();
+    var total = settings.totalQuestions;
+    var pct = Math.round((state.score / total) * 100);
+    var emoji = pct >= 80 ? '🎉' : (pct >= 50 ? '👍' : '💪');
+    var message = pct >= 80
+      ? 'Excellent work!'
+      : (pct >= 50 ? 'Good effort!' : 'Keep practicing — you\'re getting better!');
+    var streakNote = state.bestStreak >= 3 ? (' Best streak: ' + state.bestStreak + '.') : '';
+
+    var resultsScoreEl = document.getElementById('resultsScore');
+    if (teams && teams.enabled) {
+      var summary = teams.summary();
+      document.getElementById('resultsEmoji').textContent = summary.emoji;
+      resultsScoreEl.textContent = summary.title;
+      document.getElementById('resultsDetail').textContent = summary.detail;
+    } else {
+      document.getElementById('resultsEmoji').textContent = emoji;
+      resultsScoreEl.textContent = state.score + ' / ' + total;
+      document.getElementById('resultsDetail').textContent = message + ' That\'s ' + pct + '% correct.' + streakNote;
+    }
+
+    showScreen(screenResults);
+    if (FX) {
+      if (teams && teams.enabled) {
+        FX.celebrate({ after: resultsScoreEl, confetti: true });
+      } else {
+        FX.celebrate({
+          after: resultsScoreEl,
+          stars: FX.starCount(pct),
+          bestKey: 'spell-it:' + settings.mode + ':' + settings.difficulty + ':' + total,
+          bestValue: pct,
+          bestLabel: function (v) { return v + '%'; },
+          confetti: pct >= 60
+        });
+      }
+    }
+    soundComplete();
+    trackPlay('completed');
+  }
+
+  document.getElementById('startBtn').addEventListener('click', function () { teamMode = false; startGame(); });
+  var startTeamsBtn = document.getElementById('startTeamsBtn');
+  if (teams) {
+    startTeamsBtn.addEventListener('click', function () { teamMode = true; startGame(); });
+  } else {
+    startTeamsBtn.classList.add('hidden');
+  }
+  document.getElementById('playAgainBtn').addEventListener('click', startGame);
+  document.getElementById('changeSettingsBtn').addEventListener('click', function () {
+    clearTimer();
+    showScreen(screenStart);
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter' && !screenResults.classList.contains('hidden')) {
+      startGame();
+    }
+  });
+
+  // Hook for automated checks (question generator and current question).
+  window.__tlGame = {
+    generate: function (m, l) { return GAME.generate(m, l); },
+    current: function () { return state.questions[state.index] || null; },
+    modes: ["first", "vowel", "digraph"]
+  };
+})();
+</script>
+</body>
+</html>
