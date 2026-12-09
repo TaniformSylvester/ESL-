@@ -158,9 +158,13 @@ class Doc:
                     self.picture(p.add_run(), illustrations.emoji_png(it["q"], 160), 1.2)
                 else:
                     p.add_run(str(it["q"]))
+                texts = [str(o) for o in it["options"]]
+                stack = max(len(x) for x in texts) > 24 or sum(len(x) for x in texts) > 60
                 p = self.d.add_paragraph("      ")
                 for k, o in enumerate(it["options"]):
-                    p.add_run(f"○ {S.LETTERS[k]}) ")
+                    if stack and k:
+                        p = self.d.add_paragraph("      ")   # long options: one per line, as in the PDF
+                    p.add_run(f"{S.LETTERS[k]}) ")
                     if illustrations.is_emoji(str(o)):
                         self.picture(p.add_run(), illustrations.emoji_png(str(o), 160), 1.0 * max(1, len(str(o)) if not str(o).startswith("pic:") else 1))
                     else:
@@ -168,7 +172,7 @@ class Doc:
                     p.add_run("        ")
         elif t == "true_false":
             for i, it in enumerate(items):
-                self.d.add_paragraph(f"{i + 1}. {it['statement']}      ○ True   ○ False")
+                self.d.add_paragraph(f"{i + 1}. {it['statement']}      True   /   False")
         elif t == "short_answer":
             for i, it in enumerate(items):
                 self.d.add_paragraph(f"{i + 1}. {it['q']}")

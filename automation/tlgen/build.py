@@ -15,7 +15,7 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import config, fixes, package, qc, spec as S
+from . import fill, config, fixes, package, qc, spec as S
 
 
 def work_dir(key):
@@ -71,7 +71,9 @@ def build(spec_path, ctx, log=print):
     while True:
         S.prepare(spec)
         log(f"Rendering {key} (compact level {state['compact']})…")
-        pkg = package.render(spec, work_dir(key) / "pkg", state["compact"])
+        log("Filling pages (no handout may end on a half-empty page)…")
+        gaps = fill.optimize(spec, state["compact"], log)
+        pkg = package.render(spec, work_dir(key) / "pkg", state["compact"], gaps)
         report = qc.run(spec, pkg, **ctx)
         report["correction_attempts"] = state["correction_attempts"]
         failed = [c["id"] for c in report["mandatory"] if not c["passed"]]
@@ -80,25 +82,6 @@ def build(spec_path, ctx, log=print):
         state["spec_hash"] = _hash(spec_path)
         (work_dir(key) / "qc.json").write_text(json.dumps(report, indent=2, ensure_ascii=False))
         (work_dir(key) / "package.json").write_text(json.dumps(pkg, indent=2, ensure_ascii=False))
-
-        while report["passed"] and state["compact"] < 2 and any(w.startswith("nearly empty") for w in report["warnings"]):
-            # Layout tuning (not a correction): tighten the layout a step at a time,
-            # keeping each step only if it saves pages and still passes every check.
-            log("Nearly empty page found; trying a tighter layout…")
-            trial = package.render(spec, work_dir(key) / "pkg-trial", state["compact"] + 1)
-            trial_report = qc.run(spec, trial, **ctx)
-            shutil.rmtree(work_dir(key) / "pkg-trial")
-            if trial_report["passed"] and trial["pages"] < pkg["pages"]:
-                state["compact"] += 1
-                pkg = package.render(spec, work_dir(key) / "pkg", state["compact"])
-                report = qc.run(spec, pkg, **ctx)
-                report["correction_attempts"] = state["correction_attempts"]
-                state["attempts"][-1].update({"layout_tuned": state["compact"], "pages": pkg["pages"], "score": report["score"]})
-                (work_dir(key) / "qc.json").write_text(json.dumps(report, indent=2, ensure_ascii=False))
-                (work_dir(key) / "package.json").write_text(json.dumps(pkg, indent=2, ensure_ascii=False))
-                log(f"Kept the tighter layout ({pkg['pages']} pages).")
-            else:
-                break
 
         if report["passed"]:
             state["status"] = "passed"

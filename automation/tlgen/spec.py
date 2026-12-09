@@ -97,7 +97,7 @@ def section_answers(sec, seed):
     items = sec.get("items", [])
     if t == "match":
         rights = shuffled([it["right"] for it in items], seed)
-        return [(str(i + 1), f"{LETTERS[rights.index(it['right'])]} — {it['right']}") for i, it in enumerate(items)]
+        return [(str(i + 1), f"{LETTERS[rights.index(it['right'])]}: {it['right']}") for i, it in enumerate(items)]
     if t in ("fill_blank", "label"):
         return [(str(i + 1), str(it["answer"])) for i, it in enumerate(items)]
     if t == "multiple_choice":
@@ -108,7 +108,7 @@ def section_answers(sec, seed):
         return [(str(i + 1), str(it["answer"])) for i, it in enumerate(items)]
     if t == "sequence":
         order = shuffled(items, seed)
-        return [(f"{LETTERS[order.index(step)]}", f"{i + 1} — {step}") for i, step in enumerate(items)]
+        return [(f"{LETTERS[order.index(step)]}", f"{i + 1}: {step}") for i, step in enumerate(items)]
     if t == "sort":
         # whole sentences already end in punctuation, so join them with a space
         return [(g, (" " if any(str(w).rstrip().endswith((".", "!", "?")) for w in words) else ", ").join(words))

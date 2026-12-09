@@ -109,8 +109,10 @@ table.t td.min{{white-space:nowrap;font-weight:800;color:var(--ink)}}
 .wline{{border-bottom:1.2px solid #C9C6C0;height:calc(9mm*var(--gap) + 2mm)}}
 ol.items{{margin:0;padding-left:7mm}}
 ol.items>li{{margin:0 0 calc(3.2mm*var(--gap));break-inside:avoid}}
-.opts{{display:flex;gap:7mm;flex-wrap:wrap;margin-top:1mm}}
-.opt:before{{content:"";display:inline-block;width:3.6mm;height:3.6mm;border:1.6px solid var(--head);border-radius:50%;margin-right:1.6mm;vertical-align:-0.5mm}}
+.opts{{display:flex;gap:1.2mm 10mm;flex-wrap:wrap;margin-top:1.3mm;padding-left:1mm}}
+.opts.stack{{display:block}}
+.opts.stack .opt{{display:block;margin:0 0 1.1mm;padding-left:6mm;text-indent:-6mm}}
+.opt .l{{font-weight:800;color:var(--ink);margin-right:1.4mm}}
 .match{{display:grid;grid-template-columns:1fr 18mm 1fr;row-gap:calc(3.5mm*var(--gap));align-items:center}}
 .match .l,.match .r{{border:1.5px solid var(--line);border-radius:3mm;padding:2mm 3mm;font-weight:700;display:flex;align-items:center;gap:3mm}}
 .match .dot{{text-align:center;color:#A9ADB5;font-weight:800}}
@@ -146,12 +148,23 @@ u.dig{{text-decoration:underline 2px var(--main);text-underline-offset:3px;color
 .mq .mqd>div{{flex:1;min-width:24mm}}
 .mq .diagram{{display:block;flex:none;margin-top:.5mm}}
 .mq .diagram svg{{display:block;height:auto;max-width:100%;margin:0}}
-.rub th,.rub td{{border:1.5px solid var(--line);padding:2.5mm;vertical-align:top;font-size:.93em}}
+.rub th,.rub td{{border:1.5px solid var(--line);padding:calc(2.5mm*var(--gap)) 2.5mm;vertical-align:top;font-size:.93em}}
 .rub th{{background:var(--head);color:#fff}}
 .rub td:first-child{{font-weight:800;background:var(--soft);width:30mm}}
-.key h3{{font-size:11.5pt;margin:4mm 0 1.5mm;color:var(--ink)}}
+.rubp{{display:flex;flex-direction:column;min-height:262mm}}
+.rubfoot{{flex:1;display:flex;flex-direction:column;gap:4mm;margin-top:6mm}}
+.rubtot{{display:flex;gap:8mm;font-weight:800;color:var(--head)}}
+.rubtot span{{flex:1;display:flex;align-items:flex-end;gap:2mm;white-space:nowrap}}
+.rubtot span:last-child{{flex:0 0 62mm}}
+.rubtot i{{flex:1;border-bottom:1.5px solid #A9ADB5;height:1.2em}}
+.rubtot i.s{{flex:0 0 14mm}}
+.rubbox{{border:1.5px solid var(--line);border-radius:3mm;padding:3mm 4mm 4mm}}
+.rubbox b{{font-family:Fredoka;color:var(--head);font-size:12pt}}
+.rubbox.grow{{flex:1;min-height:40mm;background:repeating-linear-gradient(to bottom,transparent 0,transparent 8.6mm,#D9D5CE 8.6mm,#D9D5CE 9mm);background-position:0 5mm;background-clip:content-box;background-origin:content-box}}
+.rubbox .rl{{font-weight:700;color:var(--muted);border-bottom:1.2px solid #C9C6C0;padding:6mm 0 1mm}}
+.key h3{{font-size:11.5pt;margin:calc(4mm*var(--gap)) 0 calc(1.5mm*var(--gap));color:var(--ink)}}
 .key .ans{{columns:2;column-gap:10mm}}
-.key .ans div{{break-inside:avoid;margin:0 0 1.2mm}}
+.key .ans div{{break-inside:avoid;margin:0 0 calc(1.2mm*var(--gap))}}
 .key .ans b{{color:var(--main);display:inline-block;min-width:8mm}}
 /* Callout boxes: teacher tips (amber), vocabulary focus (subject colour), important notes (rose). */
 .callout{{border-radius:3mm;border-left:1.3mm solid var(--c);background:var(--cb);padding:2.6mm 4mm 2.8mm;margin:calc(3.5mm*var(--gap)) 0;break-inside:avoid}}
@@ -165,6 +178,7 @@ u.dig{{text-decoration:underline 2px var(--main);text-underline-offset:3px;color
 .callout.vocab table.t td{{background:#fff}}
 .callout.vocab table.t tr:nth-child(even) td{{background:#FFFFFFCC}}
 .key .callout{{margin:0 0 2mm}}
+.pmark{{font-size:1pt;color:#fff;position:absolute}}
 .two{{display:grid;grid-template-columns:1fr 1fr;gap:6mm}}
 """
 
@@ -280,9 +294,15 @@ def render_section(sec, n, seed):
             return _text(it["text"]).replace("____", "___").replace("___", f'<span class="line" style="min-width:{width}"></span>')
         out.append('<ol class="items">' + "".join(f"<li>{blank(it)}</li>" for it in items) + "</ol>")
     elif t == "multiple_choice":
+        def opts_html(it):
+            # Short options sit on one row; any longer option puts every option on its own line,
+            # so a choice never wraps on its own half-way across the page.
+            texts = [str(o) for o in it["options"]]
+            stack = " stack" if max(len(x) for x in texts) > 24 or sum(len(x) for x in texts) > 60 else ""
+            return f"<div class='opts{stack}'>" + "".join(f"<span class='opt'><span class='l'>{S.LETTERS[k]})</span>{_cell(o)}</span>"
+                                                     for k, o in enumerate(it["options"])) + "</div>"
         out.append('<ol class="items">' + "".join(
-            f"<li>{_emoji(it['q'], '28pt') if illustrations.is_emoji(str(it['q'])) else _text(it['q'])}<div class='opts'>" + "".join(f"<span class='opt'>{S.LETTERS[k]}) {_cell(o)}</span>" for k, o in enumerate(it["options"]))
-            + "</div></li>" for it in items) + "</ol>")
+            f"<li>{_emoji(it['q'], '28pt') if illustrations.is_emoji(str(it['q'])) else _text(it['q'])}{opts_html(it)}</li>" for it in items) + "</ol>")
     elif t == "true_false":
         out.append('<ol class="items">' + "".join(
             f"<li>{_text(it['statement'])}<div class='opts'><span class='opt'>True</span><span class='opt'>False</span></div></li>" for it in items) + "</ol>")
@@ -491,7 +511,15 @@ def rubric(spec):
     head = "<tr><th>Criteria</th>" + "".join(f"<th>{lvl}</th>" for lvl in ("4 · Excellent", "3 · Good", "2 · Developing", "1 · Beginning")) + "</tr>"
     rows = "".join("<tr class='item'><td>" + e(c["name"]) + "</td>" + "".join(f"<td>{e(x)}</td>" for x in c["levels"]) + "</tr>" for c in r["criteria"])
     note = callout("important", "Important note", f'<p>{e(r["note"])}</p>') if r.get("note") else ""
-    return f'<section class="page">{_head("Assessment rubric", spec["meta"]["topic"])}<table class="rub">{head}{rows}</table>{note}</section>'
+    # The rest of the page is the part teachers write on: total, comments and the student's own reflection.
+    # The comments box grows to the bottom of the page, so the rubric never leaves half a page empty.
+    total = 4 * len(r["criteria"])
+    foot = ('<div class="rubfoot">'
+            f'<div class="rubtot"><span>Student: <i></i></span><span>Total score: <i class="s"></i> / {total}</span></div>'
+            '<div class="rubbox grow"><b>Teacher comments</b></div>'
+            '<div class="rubbox"><b>Student reflection</b><div class="rl">One thing I did well:</div><div class="rl">One thing I will work on next time:</div></div>'
+            "</div>")
+    return f'<section class="page rubp">{_head("Assessment rubric", spec["meta"]["topic"])}<table class="rub">{head}{rows}</table>{note}{foot}</section>'
 
 
 def answer_key(spec, standalone=False):
@@ -513,18 +541,27 @@ def document(body, subject, compact=0, footer="", title="", extra_css=""):
     return f'<!doctype html><html><head><meta charset="utf-8"><title>{e(title)}</title><style>{_css(subject, compact, footer)}{extra_css}</style></head><body>{body}</body></html>'
 
 
-def main_pack(spec, compact=0):
+def _tune(html, name, gaps, marks):
+    """Give one handout its own spacing (fill.py picks it so its last page is never half empty)
+    and, for measuring renders only, an invisible marker naming the handout."""
+    style = f' style="--gap:{gaps[name]:.3f}"' if gaps and name in gaps else ""
+    mark = f'<span class="pmark">@@{name}@@</span>' if marks else ""
+    i = html.index(">", html.index("<section")) + 1
+    return html[:html.index("<section")] + html[html.index("<section"):i].replace("<section", f"<section{style}", 1) + mark + html[i:]
+
+
+def main_pack(spec, compact=0, gaps=None, marks=False):
     m = spec["meta"]
-    body = [cover(spec), lesson_plan(spec)] + [student_part(spec, p) for p in S.parts(spec)]
+    body = [cover(spec), _tune(lesson_plan(spec), "lesson", gaps, marks)] + [_tune(student_part(spec, p), p, gaps, marks) for p in S.parts(spec)]
     if m["tier"] == "pro":
-        body.append(rubric(spec))          # flashcards are a separate A5 file
-    body.append(answer_key(spec))
+        body.append(_tune(rubric(spec), "rubric", gaps, marks))          # flashcards are a separate A5 file
+    body.append(_tune(answer_key(spec), "key", gaps, marks))
     return document("".join(body), m["subject"], compact, f"TeachLuma · {m['title']}", m["title"])
 
 
-def key_only(spec, compact=0):
+def key_only(spec, compact=0, gaps=None):
     m = spec["meta"]
-    return document(answer_key(spec, True), m["subject"], compact, f"TeachLuma · Answer key · {m['title']}", "Answer key")
+    return document(_tune(answer_key(spec, True), "key", gaps, False), m["subject"], compact, f"TeachLuma · Answer key · {m['title']}", "Answer key")
 
 
 def flashcards_only(spec, compact=0):
