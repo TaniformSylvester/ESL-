@@ -156,7 +156,7 @@ class Doc:
                 p = self.d.add_paragraph(f"{i + 1}. ")
                 if illustrations.is_emoji(str(it["q"])):
                     self.picture(p.add_run(), illustrations.emoji_png(it["q"], 160), 1.2)
-                else:
+                elif str(it["q"]).strip() not in ("", str(i + 1)):   # listening items: the number alone
                     p.add_run(str(it["q"]))
                 texts = [str(o) for o in it["options"]]
                 stack = max(len(x) for x in texts) > 24 or sum(len(x) for x in texts) > 60

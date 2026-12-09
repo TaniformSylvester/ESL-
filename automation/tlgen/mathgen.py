@@ -399,6 +399,15 @@ def solve(gen, p):
         return p["n"] * p["n"]
     if gen == "is_square":
         return "yes" if int(p["n"] ** 0.5) ** 2 == p["n"] else "no"
+    if gen == "square_root":
+        if p.get("between"):                      # a non-square: the two whole numbers it lies between
+            r = int(p["n"] ** 0.5)
+            return f"{r} and {r + 1}"
+        return int(round(p["n"] ** 0.5))
+    if gen == "make_change":
+        return p["paid"] - p["price"]
+    if gen == "divisible":
+        return "yes" if p["n"] % p["by"] == 0 else "no"
     if gen == "fdp_convert":
         v = Fraction(p["num"], p["den"])
         if p["to"] == "percent":
@@ -1019,6 +1028,32 @@ def _one(gen, rng, lo=1, hi=20, regroup=None, factors=(2, 5, 10), max_other=10, 
     if gen == "is_square":
         n = rng.choice([k * k for k in range(2, 11)]) if rng.random() < 0.5 else rng.choice([k for k in range(5, 101) if int(k ** 0.5) ** 2 != k])
         return _item(gen, {"n": n}, f"Is {n} a square number? (yes or no) ____")
+    if gen == "square_root":
+        # Mostly perfect squares up to 15²; with between=True, a non-square to place between two whole numbers.
+        if _.get("between"):
+            n = rng.choice([k for k in range(5, 151) if int(k ** 0.5) ** 2 != k])
+            return _item(gen, {"n": n, "between": True}, f"√{n} lies between which two whole numbers? ____ and ____")
+        r = rng.randint(max(lo, 2), min(hi, 15))
+        return _item(gen, {"n": r * r}, f"√{r * r} = ____")
+    if gen == "make_change":
+        # Paying with one note and getting change; prices end in 0 or 5 for younger students.
+        notes = [x for x in (_.get("notes") or [20, 50, 100]) if x > 5]
+        paid = rng.choice(notes)
+        price = rng.randrange(5, paid, 5) if _.get("round5", True) else rng.randint(1, paid - 1)
+        cur = _.get("currency", "baht")
+        name = rng.choice(NAMES)
+        what = rng.choice(["a notebook", "a snack", "a ball", "a toy car", "a pencil case", "a book", "a drink", "a kite", "some stickers", "a hat"])
+        return _item(gen, {"paid": paid, "price": price},
+                     f"{name} buys {what} for {price} {cur} and pays with a {paid}-{cur} note. How much change does {name} get? ____ {cur}")
+    if gen == "divisible":
+        by = rng.choice(list(_.get("divisors") or [2, 3, 5, 9, 10]))
+        lo_, hi_ = max(lo, 20), max(hi, 999)
+        want = rng.random() < 0.5            # half "yes", half "no"
+        while True:
+            n = rng.randint(lo_, hi_)
+            if (n % by == 0) == want:
+                break
+        return _item(gen, {"n": n, "by": by}, f"Is {_c(n)} divisible by {by}? (yes or no) ____")
     if gen == "fdp_convert":
         to = rng.choice(list(_.get("convert_to") or ["percent", "decimal", "fraction"]))
         den = rng.choice([2, 4, 5, 10, 20, 25])

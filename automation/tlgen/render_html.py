@@ -301,8 +301,13 @@ def render_section(sec, n, seed):
             stack = " stack" if max(len(x) for x in texts) > 24 or sum(len(x) for x in texts) > 60 else ""
             return f"<div class='opts{stack}'>" + "".join(f"<span class='opt'><span class='l'>{S.LETTERS[k]})</span>{_cell(o)}</span>"
                                                      for k, o in enumerate(it["options"])) + "</div>"
+        def q_html(i, it):
+            q = str(it["q"]).strip()
+            if q in ("", str(i + 1)):              # listening items: the list number is the whole question
+                return ""
+            return _emoji(it["q"], "28pt") if illustrations.is_emoji(q) else _text(it["q"])
         out.append('<ol class="items">' + "".join(
-            f"<li>{_emoji(it['q'], '28pt') if illustrations.is_emoji(str(it['q'])) else _text(it['q'])}{opts_html(it)}</li>" for it in items) + "</ol>")
+            f"<li>{q_html(i, it)}{opts_html(it)}</li>" for i, it in enumerate(items)) + "</ol>")
     elif t == "true_false":
         out.append('<ol class="items">' + "".join(
             f"<li>{_text(it['statement'])}<div class='opts'><span class='opt'>True</span><span class='opt'>False</span></div></li>" for it in items) + "</ol>")
