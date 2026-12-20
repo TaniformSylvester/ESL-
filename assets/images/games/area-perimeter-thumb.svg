@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" role="img" aria-label="Area &amp; Perimeter">
+  <defs><linearGradient id="apBg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#2563EB"/><stop offset="100%" stop-color="#1E3A8A"/></linearGradient></defs>
+  <rect width="400" height="225" fill="url(#apBg)"/>
+  <circle cx="360" cy="35" r="60" fill="#fff" opacity=".06"/><circle cx="30" cy="190" r="55" fill="#fff" opacity=".06"/>
+  <g transform="translate(60 45)">
+    <rect width="168" height="112" fill="#93C5FD" stroke="#fff" stroke-width="5"/>
+    <g stroke="#1E3A8A" stroke-width="2" opacity=".6">
+      <line x1="28" y1="0" x2="28" y2="112"/><line x1="56" y1="0" x2="56" y2="112"/><line x1="84" y1="0" x2="84" y2="112"/><line x1="112" y1="0" x2="112" y2="112"/><line x1="140" y1="0" x2="140" y2="112"/>
+      <line x1="0" y1="28" x2="168" y2="28"/><line x1="0" y1="56" x2="168" y2="56"/><line x1="0" y1="84" x2="168" y2="84"/>
+    </g>
+  </g>
+  <g font-family="Arial, sans-serif" font-weight="800" text-anchor="middle" fill="#fff"><text x="144" y="185" font-size="20">6 × 4</text></g>
+  <g font-family="Arial, sans-serif" font-weight="800" text-anchor="middle"><rect x="258" y="58" width="112" height="44" rx="12" fill="#FBB829"/><text x="314" y="88" font-size="20" fill="#172A6E">A = 24</text>
+  <rect x="258" y="116" width="112" height="44" rx="12" fill="#fff"/><text x="314" y="146" font-size="20" fill="#1E3A8A">P = 20</text></g>
+</svg>
