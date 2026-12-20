@@ -422,6 +422,9 @@ require_once __DIR__ . '/includes/header.php';
                     <p class="small text-secondary mt-2 mb-0">
                         <i class="fa-solid fa-circle-check text-success me-1"></i>Free with a TeachLuma account &mdash; it takes a minute.
                     </p>
+                    <?php if ($showSupportNote): ?>
+                        <?php require __DIR__ . '/includes/support-note.php'; ?>
+                    <?php endif; ?>
                 <?php else: ?>
                     <!-- Members-only resource the visitor can't download:
                          logged out, or logged in with no Free Pro Previews left. -->

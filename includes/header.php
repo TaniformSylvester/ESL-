@@ -138,6 +138,7 @@ $currentSearch = $currentScript === 'resources.php' ? trim((string)($_GET['searc
 
 <a class="visually-hidden-focusable position-absolute top-0 start-0 m-2 btn btn-accent" style="z-index:1100" href="#main-content">Skip to content</a>
 
+<?php require __DIR__ . '/support-topbar.php'; ?>
 <header class="site-header">
 <nav class="navbar navbar-expand-lg" aria-label="Main navigation">
     <div class="container">

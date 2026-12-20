@@ -168,8 +168,16 @@ require_once __DIR__ . '/includes/header.php';
         <div class="alert alert-info">No resources match your search yet. Try different filters, or <a href="<?= e(base_url('request-resource.php')) ?>">request the resource you need</a> &mdash; new resources are added regularly.</div>
     <?php else: ?>
         <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4 mb-4">
-            <?php foreach ($result['items'] as $resource): ?>
+            <?php
+            // The support card goes after the 5th resource (or last, on short pages).
+            $showSupportCard = site_is_free() && fundraising_enabled() && !is_admin();
+            $supportCardAt = min(5, count($result['items']));
+            ?>
+            <?php foreach ($result['items'] as $i => $resource): ?>
                 <?php include __DIR__ . '/includes/resource-card.php'; ?>
+                <?php if ($showSupportCard && $i + 1 === $supportCardAt): ?>
+                    <?php include __DIR__ . '/includes/support-card.php'; ?>
+                <?php endif; ?>
             <?php endforeach; ?>
         </div>
 

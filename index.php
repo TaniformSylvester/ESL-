@@ -200,6 +200,28 @@ require_once __DIR__ . '/includes/header.php';
 </div>
 <?php endif; ?>
 
+<?php if (site_is_free() && fundraising_enabled()): ?>
+<?php $homeSupport = fundraising_progress(); ?>
+<div class="container mt-4">
+    <div class="support-strip p-3 p-md-4 d-flex flex-column flex-md-row align-items-md-center gap-3">
+        <span class="support-reason-icon flex-shrink-0" aria-hidden="true"><i class="fa-solid fa-mug-hot"></i></span>
+        <div class="flex-grow-1">
+            <p class="fw-bold mb-1">Every resource here is free. Help us keep it that way.</p>
+            <p class="small text-secondary mb-2">We're raising <?= e(format_baht($homeSupport['goal'])) ?> for hosting and new lessons, games and worksheets.</p>
+            <div class="progress support-progress mb-1" role="progressbar" aria-label="Fundraising goal"
+                 aria-valuenow="<?= (int)$homeSupport['percent'] ?>" aria-valuemin="0" aria-valuemax="100">
+                <div class="progress-bar" style="width: <?= max(3, (int)$homeSupport['percent']) ?>%"></div>
+            </div>
+            <span class="small text-secondary"><?= e(format_baht($homeSupport['raised'])) ?> of <?= e(format_baht($homeSupport['goal'])) ?> raised<?= $homeSupport['supporters'] > 0 ? ' &middot; ' . number_format($homeSupport['supporters']) . ' ' . ($homeSupport['supporters'] === 1 ? 'gift' : 'gifts') : '' ?></span>
+        </div>
+        <a href="<?= e(base_url('support.php')) ?>" class="btn btn-warning btn-lg flex-shrink-0"
+           data-ga-event="support_click" data-ga-params="<?= e(json_encode(['location' => 'home_strip'])) ?>">
+            <i class="fa-solid fa-mug-hot me-2" aria-hidden="true"></i>Buy us a coffee
+        </a>
+    </div>
+</div>
+<?php endif; ?>
+
 <section class="section" aria-labelledby="eco-title">
     <div class="container">
         <div class="section-head text-center" data-reveal>
