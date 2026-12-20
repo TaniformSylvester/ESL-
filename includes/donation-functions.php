@@ -277,18 +277,20 @@ function create_donation_checkout(?int $userId, array $input): array
  * amount Stripe actually charged, and only ever moves a row from pending to
  * approved, so a repeated webhook can't count a gift twice.
  */
-function record_stripe_donation(int $donationId, string $sessionId, int $amountTotalSatang): bool
+function record_stripe_donation(int $donationId, string $sessionId, ?int $amountTotalSatang): bool
 {
     if ($donationId <= 0 || $sessionId === '' || !donations_table_ready()) {
         return false;
     }
 
+    // $amountTotalSatang is null when the donor paid in another currency
+    // (Adaptive Pricing): the row keeps the baht amount they chose.
     $stmt = getDB()->prepare(
-        "UPDATE donations SET status = 'approved', amount = ?, stripe_session_id = ?, reviewed_at = NOW()
+        "UPDATE donations SET status = 'approved', amount = COALESCE(?, amount), stripe_session_id = ?, reviewed_at = NOW()
          WHERE id = ? AND method = 'stripe' AND status = 'pending'
            AND (stripe_session_id IS NULL OR stripe_session_id = ?)"
     );
-    $stmt->execute([$amountTotalSatang / 100, $sessionId, $donationId, $sessionId]);
+    $stmt->execute([$amountTotalSatang === null ? null : $amountTotalSatang / 100, $sessionId, $donationId, $sessionId]);
 
     return $stmt->rowCount() > 0;
 }

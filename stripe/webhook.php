@@ -42,11 +42,15 @@ if (in_array($event['type'], ['checkout.session.completed', 'checkout.session.as
     && (string)($event['data']['object']['metadata']['type'] ?? '') === 'donation') {
     $session = $event['data']['object'];
 
-    if ((string)($session['payment_status'] ?? '') === 'paid' && strtolower((string)($session['currency'] ?? '')) === 'thb') {
+    // With Adaptive Pricing a donor abroad may pay in their own currency.
+    // The baht amount is only taken from Stripe when the session is in THB;
+    // otherwise the gift counts at the baht amount the donor chose.
+    if ((string)($session['payment_status'] ?? '') === 'paid') {
+        $paidInBaht = strtolower((string)($session['currency'] ?? '')) === 'thb';
         record_stripe_donation(
             (int)($session['metadata']['donation_id'] ?? 0),
             (string)($session['id'] ?? ''),
-            (int)($session['amount_total'] ?? 0)
+            $paidInBaht ? (int)($session['amount_total'] ?? 0) : null
         );
     }
 
