@@ -2,8 +2,14 @@
 require_once __DIR__ . '/../includes/init.php';
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/stripe-functions.php';
+require_once __DIR__ . '/../includes/donation-functions.php';
 
 require_login();
+
+// Donation model: there are no plans to buy any more.
+if (site_is_free()) {
+    redirect(fundraising_enabled() ? 'support.php' : 'resources.php');
+}
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !STRIPE_ENABLED) {
     redirect('member/subscription.php');

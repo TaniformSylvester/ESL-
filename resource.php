@@ -73,6 +73,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     $reviewErrors = $result['errors'];
 }
 
+// Free mode (donation model): every resource shows and behaves as Free.
+// The stored is_free flag is untouched; see includes/donation-functions.php.
+$resource['is_free'] = resource_is_free($resource) ? 1 : 0;
+
 $isLoggedIn = is_logged_in();
 $canDownload = can_download_resource($resource);
 $availableBundles = !$canDownload ? get_published_bundles_containing_resource((int)$resource['id']) : [];
@@ -102,7 +106,9 @@ $freeQuotaBlocked = $freeQuota !== null && !$freeQuota['allowed'];
 $canFetchFiles = ($canDownload && !$freeQuotaBlocked) || $canUseProTrial;
 // Upgrade prompts (comparison card, post-download nudge) are for guests and
 // Free-plan accounts only; never shown to Pro members or admins.
-$showUpgradePrompts = !$isPro && !is_admin();
+$showUpgradePrompts = !$isPro && !is_admin() && !site_is_free();
+// In free mode the same spot carries a quiet "keep it free" note instead.
+$showSupportNote = site_is_free() && fundraising_enabled() && !is_admin();
 $proPackSuggestion = ($showUpgradePrompts && $resource['is_free']) ? get_pro_pack_suggestion($resource) : null;
 $isFavorited = $isLoggedIn && is_favorited((int)$_SESSION['user_id'], (int)$resource['id']);
 $previewUrl = !empty($resource['preview_image']) ? UPLOAD_PREVIEW_URL . '/' . rawurlencode($resource['preview_image']) : null;
@@ -385,6 +391,9 @@ require_once __DIR__ . '/includes/header.php';
                     <?php if ($showUpgradePrompts): ?>
                         <?php require __DIR__ . '/includes/post-download-upsell.php'; ?>
                     <?php endif; ?>
+                    <?php if ($showSupportNote): ?>
+                        <?php require __DIR__ . '/includes/support-note.php'; ?>
+                    <?php endif; ?>
                     <p class="small text-secondary mt-2 mb-0">
                         <i class="fa-solid fa-shuffle me-1"></i>Teaching this in class? Try our free <a href="<?= e(base_url('teacher-tools.php')) ?>">Random Name Picker &amp; Timer</a>.
                     </p>
@@ -572,8 +581,12 @@ require_once __DIR__ . '/includes/header.php';
                 <div class="modal-body">
                     <p class="text-secondary">Your free <?= e(SITE_NAME) ?> account gives you:</p>
                     <ul class="list-unstyled mb-0">
+                        <?php if (site_is_free()): ?>
+                        <li class="mb-2"><i class="fa-solid fa-check text-success me-2"></i>Unlimited downloads of every resource, all free</li>
+                        <?php else: ?>
                         <li class="mb-2"><i class="fa-solid fa-check text-success me-2"></i><?= e(free_download_allowance_phrase()) ?></li>
                         <li class="mb-2"><i class="fa-solid fa-gift text-warning me-2"></i><strong><?= (int)PRO_TRIAL_CREDITS_TOTAL ?> Free Pro Previews</strong> of members-only resources</li>
+                        <?php endif; ?>
                         <li class="mb-2"><i class="fa-solid fa-heart text-danger me-2"></i>Favorites and your download history</li>
                     </ul>
                 </div>

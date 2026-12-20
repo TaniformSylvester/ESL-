@@ -52,7 +52,7 @@ $reviewErrors = [];
 // Free Pro Preview state, so the page can update its credit badge after a
 // download that spent a credit (null when it doesn't apply).
 $proTrial = null;
-if ($isLoggedIn && !is_admin() && !isMemberActive() && !$resource['is_free']) {
+if ($isLoggedIn && !is_admin() && !isMemberActive() && !resource_is_free($resource)) {
     $credits = get_pro_trial_credits((int)$_SESSION['user_id']);
     $proTrial = [
         'credits'  => $credits,

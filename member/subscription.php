@@ -8,9 +8,17 @@ require_once __DIR__ . '/../includes/upload-functions.php';
 require_once __DIR__ . '/../includes/promptpay-functions.php';
 require_once __DIR__ . '/../includes/email.php';
 require_once __DIR__ . '/../includes/stripe-functions.php';
+require_once __DIR__ . '/../includes/donation-functions.php';
 
 require_login();
 $user = current_user();
+// Donation model: the page stays for existing members (status, receipts,
+// history), but no new Pro payments are taken.
+$freeMode = site_is_free();
+if ($freeMode && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    flash_set('info', 'Everything on ' . SITE_NAME . ' is free now, so there is nothing to pay for here.');
+    redirect(fundraising_enabled() ? 'support.php' : 'member/subscription.php');
+}
 $selectedPlan = in_array($_GET['plan'] ?? '', ['monthly', 'annual'], true) ? $_GET['plan'] : 'monthly';
 $scanToPay = scan_to_pay_config();
 $scanErrors = [];
@@ -87,8 +95,10 @@ require_once __DIR__ . '/../includes/header.php';
 <div class="container py-5">
     <h1 class="fw-bold mb-1"><?= e(SITE_NAME) ?> Membership</h1>
     <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-4">
+        <?php if (!$freeMode): ?>
         <p class="text-secondary mb-0">Teacher Pro: <?= plan_price_tag('monthly') ?>/month or <?= plan_price_tag('annual') ?>/year</p>
         <?php if (STRIPE_ENABLED): ?><?= currency_switch_html() ?><?php endif; ?>
+        <?php endif; ?>
     </div>
 
     <?php if (($_GET['stripe'] ?? '') === 'success'): ?>
@@ -110,6 +120,9 @@ require_once __DIR__ . '/../includes/header.php';
                     <span class="badge bg-success mb-2">⭐ Teacher Pro<?= !empty($membership['plan']) ? ' (' . e(ucfirst($membership['plan'])) . ')' : '' ?></span>
                     <p class="mb-0">Unlimited downloads. Active until <strong><?= e(format_date($membership['expiry_date'])) ?></strong>
                         (<?= (int)membership_days_remaining($membership) ?> days remaining)</p>
+                    <?php if ($freeMode): ?>
+                        <p class="small text-secondary mt-1 mb-0">Thank you for supporting <?= e(SITE_NAME) ?>. Every resource is now free for everyone, and your membership won't renew or charge you again.</p>
+                    <?php endif; ?>
                     <div class="mt-3">
                     <?php if ($latestPaidPayment): ?>
                         <a href="<?= e(base_url('member/receipt.php?id=' . (int)$latestPaidPayment['id'])) ?>" class="btn btn-outline-primary" target="_blank" rel="noopener"
@@ -122,8 +135,10 @@ require_once __DIR__ . '/../includes/header.php';
                     <?php endif; ?>
                     </div>
                 <?php else: ?>
-                    <span class="badge <?= e(membership_status_badge_class($membership)) ?> mb-2">Free Plan<?= $membership['status'] === 'pending' ? ' &mdash; Payment Pending' : '' ?></span>
-                    <?php if ($membership['status'] === 'pending'): ?>
+                    <span class="badge <?= e(membership_status_badge_class($membership)) ?> mb-2"><?= $freeMode ? 'Free Account' : 'Free Plan' ?><?= $membership['status'] === 'pending' ? ' &mdash; Payment Pending' : '' ?></span>
+                    <?php if ($freeMode && $membership['status'] !== 'pending'): ?>
+                        <p class="mb-0">Every resource on <?= e(SITE_NAME) ?> is free to download with your account. There's nothing to upgrade.</p>
+                    <?php elseif ($membership['status'] === 'pending'): ?>
                         <p class="mb-0">Your payment is awaiting approval. This usually takes less than a day.</p>
                     <?php else: ?>
                         <?php if (free_download_limit_enabled()): ?>
@@ -139,7 +154,11 @@ require_once __DIR__ . '/../includes/header.php';
         </div>
     </div>
 
-    <?php if (STRIPE_ENABLED || $scanToPay): ?>
+    <?php if ($freeMode): ?>
+        <?php if (fundraising_enabled()): ?>
+            <div class="row"><div class="col-lg-8"><?php require __DIR__ . '/../includes/support-note.php'; ?></div></div>
+        <?php endif; ?>
+    <?php elseif (STRIPE_ENABLED || $scanToPay): ?>
         <div class="card shadow-sm border-0 mb-4">
             <div class="card-body">
                 <h2 class="h5 fw-bold mb-1">Upgrade to Teacher Pro</h2>

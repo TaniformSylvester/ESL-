@@ -23,8 +23,21 @@ if (is_admin() || (is_logged_in() && isMemberActive())) {
 
 require_once __DIR__ . '/resource-functions.php';
 
+require_once __DIR__ . '/donation-functions.php';
+
 $bannerLoggedIn = is_logged_in();
-if ($bannerLoggedIn) {
+if (site_is_free() && $bannerLoggedIn) {
+    // Donation model: nothing to upgrade to, so signed-in teachers are
+    // asked for a coffee instead (or nothing, if fundraising is off).
+    if (!fundraising_enabled()) {
+        return;
+    }
+    $bannerText = 'Using ' . SITE_NAME . ' in your classroom? Everything here is free. A coffee helps us keep it that way.';
+    $bannerShort = 'Free for every teacher. Buy us a coffee?';
+    $bannerCta = 'Buy us a coffee';
+    $bannerUrl = base_url('support.php');
+    $bannerEvent = 'support_click';
+} elseif ($bannerLoggedIn) {
     $bannerText = 'Using ' . SITE_NAME . ' in your classroom? Unlock ' . marketing_count(get_published_members_only_count())
         . ' members-only lesson packs, PowerPoint slides and worksheets with Teacher Pro.';
     $bannerShort = 'Unlock ' . marketing_count(get_published_members_only_count()) . ' Pro lesson packs &amp; slides.';
@@ -32,8 +45,8 @@ if ($bannerLoggedIn) {
     $bannerUrl = base_url('member/subscription.php');
     $bannerEvent = 'upgrade_click';
 } else {
-    $bannerText = 'Using ' . SITE_NAME . ' in your classroom? Unlock ' . marketing_count(get_published_resource_count())
-        . ' ready-to-teach resources, including PowerPoint slides and lesson packs.';
+    $bannerText = 'Using ' . SITE_NAME . ' in your classroom? Get ' . marketing_count(get_published_resource_count())
+        . ' free, ready-to-teach resources, including PowerPoint slides and lesson packs.';
     $bannerShort = marketing_count(get_published_resource_count()) . ' ready-to-teach lessons &amp; slides.';
     $bannerCta = 'Create Free Account';
     $bannerReturn = '/' . ltrim((string)parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), '/');

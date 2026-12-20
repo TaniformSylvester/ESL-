@@ -6,6 +6,7 @@
  * favorites-functions.php to already be loaded by the including page.
  * The .resource-card data-* attributes feed assets/js/analytics.js.
  */
+require_once __DIR__ . '/donation-functions.php';
 $cardIcon = resource_type_icon($resource['resource_type']);
 $cardThumbUrl = !empty($resource['thumbnail']) ? UPLOAD_THUMBNAIL_URL . '/' . rawurlencode($resource['thumbnail']) : null;
 $cardIsLoggedIn = is_logged_in();
@@ -32,8 +33,8 @@ $cardTone = $cardSubject !== '' ? subject_key($cardSubject) : 'esl';
                 <?php if ($cardSubject !== ''): ?>
                     <span class="badge badge-subject-<?= e($cardTone) ?>"><?= e($cardSubject) ?></span>
                 <?php endif; ?>
-                <span class="badge <?= $resource['is_free'] ? 'badge-free' : 'badge-members' ?>">
-                    <?= $resource['is_free'] ? 'Free' : '<i class="fa-solid fa-lock me-1" aria-hidden="true"></i>Members' ?>
+                <span class="badge <?= resource_is_free($resource) ? 'badge-free' : 'badge-members' ?>">
+                    <?= resource_is_free($resource) ? 'Free' : '<i class="fa-solid fa-lock me-1" aria-hidden="true"></i>Members' ?>
                 </span>
             </div>
             <?php if ($cardIsLoggedIn): ?>

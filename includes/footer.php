@@ -30,7 +30,11 @@
                     <li><a href="<?= e(base_url('teacher-hub.php')) ?>">Teacher Hub</a></li>
                     <li><a href="<?= e(base_url('teacher-tools.php')) ?>">Teacher Tools</a></li>
                     <li><a href="<?= e(base_url('request-resource.php')) ?>">Request a Resource</a></li>
+                    <?php if (!site_is_free()): ?>
                     <li><a href="<?= e(base_url('pricing.php')) ?>">Pricing</a></li>
+                    <?php elseif (fundraising_enabled()): ?>
+                    <li><a href="<?= e(base_url('support.php')) ?>">Support TeachLuma</a></li>
+                    <?php endif; ?>
                 </ul>
             </div>
             <div class="col-6 col-md-4 col-lg-3">

@@ -72,7 +72,11 @@ require_once __DIR__ . '/includes/header.php';
                 <div class="card-body p-4 p-md-5">
                     <h1 class="h3 fw-bold mb-1">Create Your Account</h1>
                     <p class="text-secondary mb-<?= str_starts_with($redirectPath, 'resource.php') ? '3' : '4' ?>">Join <?= e(SITE_NAME) ?> to browse and download teaching resources.</p>
-                    <?php if (str_starts_with($redirectPath, 'resource.php')): ?>
+                    <?php if (str_starts_with($redirectPath, 'resource.php') && site_is_free()): ?>
+                        <div class="alert alert-info small mb-4">
+                            <i class="fa-solid fa-gift me-1"></i>Every resource on <?= e(SITE_NAME) ?> is free with an account. You'll go straight back to your resource afterwards.
+                        </div>
+                    <?php elseif (str_starts_with($redirectPath, 'resource.php')): ?>
                         <div class="alert alert-info small mb-4">
                             <i class="fa-solid fa-gift me-1"></i>A free account downloads free resources (<?= e(free_download_allowance_inline()) ?>) and includes
                             <strong><?= (int)PRO_TRIAL_CREDITS_TOTAL ?> Free Pro Previews</strong> of members-only resources. You'll go straight back to your resource afterwards.

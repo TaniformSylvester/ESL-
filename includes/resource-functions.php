@@ -280,6 +280,10 @@ function get_published_resources(array $filters, int $page, int $perPage): array
     }
 
     $access = trim((string)($filters['access'] ?? ''));
+    // Free mode: every resource is free, so the Free / Members filter is moot.
+    if (function_exists('site_is_free') && site_is_free()) {
+        $access = '';
+    }
     if ($access === 'free') {
         $where[] = 'r.is_free = 1';
     } elseif ($access === 'members') {

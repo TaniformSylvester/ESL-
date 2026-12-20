@@ -6,6 +6,14 @@ require_once __DIR__ . '/includes/promptpay-functions.php';
 require_once __DIR__ . '/includes/seo-functions.php';
 require_once __DIR__ . '/includes/download-functions.php';
 
+// Donation model: no plans to compare, so old links and bookmarks land on
+// the fundraising page. A temporary redirect, so turning free mode off in
+// Admin > Settings brings this page straight back.
+if (site_is_free()) {
+    header('Location: ' . base_url(fundraising_enabled() ? 'support.php' : 'resources.php'), true, 302);
+    exit;
+}
+
 $isLoggedIn = is_logged_in();
 $totalResources = get_published_resource_count();
 $typeCounts = get_resource_type_counts();

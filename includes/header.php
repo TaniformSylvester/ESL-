@@ -4,6 +4,7 @@
  * Pages may set $pageTitle and $pageDescription before including this file.
  */
 require_once __DIR__ . '/ads-functions.php';
+require_once __DIR__ . '/donation-functions.php';
 
 $pageTitle = $pageTitle ?? SITE_NAME;
 $pageDescription = $pageDescription ?? SITE_SUMMARY;
@@ -46,7 +47,7 @@ $navSection = match (true) {
     in_array($currentScript, ['games.php', 'game.php'], true)             => 'games',
     in_array($currentScript, ['videos.php', 'video.php'], true)           => 'videos',
     in_array($currentScript, ['teacher-hub.php', 'teacher-hub-guide.php', 'teacher-tools.php', 'bundles.php', 'bundle.php', 'request-resource.php'], true) => 'hub',
-    $currentScript === 'pricing.php'                                      => 'pricing',
+    in_array($currentScript, ['pricing.php', 'support.php'], true)        => 'pricing',
     default                                                               => '',
 };
 $navItems = [
@@ -57,6 +58,15 @@ $navItems = [
     'hub'       => null, // dropdown, rendered separately
     'pricing'   => ['Pricing', base_url('pricing.php'), 'fa-tag'],
 ];
+// Donation model: the paid plans link becomes the fundraising page.
+$showSupportNav = site_is_free() && fundraising_enabled();
+if ($showSupportNav) {
+    $navItems['pricing'] = ['Support Us', base_url('support.php'), 'fa-mug-hot'];
+} elseif (site_is_free()) {
+    unset($navItems['pricing']);
+}
+// The Subscription page only matters to members still on a paid plan.
+$showSubscriptionLink = !site_is_free() || ($isLoggedIn && isMemberActive());
 $hubLinks = [
     ['Teacher Hub', base_url('teacher-hub.php'), 'fa-lightbulb'],
     ['Teacher Tools', base_url('teacher-tools.php'), 'fa-stopwatch'],
@@ -166,7 +176,7 @@ $currentSearch = $currentScript === 'resources.php' ? trim((string)($_GET['searc
                             </li>
                         <?php else: [$label, $url, $icon] = $item; ?>
                             <li class="nav-item">
-                                <a class="nav-link<?= $navSection === $key ? ' active' : '' ?>" href="<?= e($url) ?>"<?= $navSection === $key ? ' aria-current="page"' : '' ?>>
+                                <a class="nav-link<?= $navSection === $key ? ' active' : '' ?><?= $key === 'pricing' && $showSupportNav ? ' nav-support-link' : '' ?>" href="<?= e($url) ?>"<?= $navSection === $key ? ' aria-current="page"' : '' ?>>
                                     <i class="fa-solid <?= e($icon) ?> nav-icon" aria-hidden="true"></i><?= e($label) ?>
                                 </a>
                             </li>
@@ -203,7 +213,9 @@ $currentSearch = $currentScript === 'resources.php' ? trim((string)($_GET['searc
                                 <li><a class="dropdown-item" href="<?= e(base_url('member/favorites.php')) ?>"><i class="fa-solid fa-heart" aria-hidden="true"></i>Favorites</a></li>
                                 <li><a class="dropdown-item" href="<?= e(base_url('member/downloads.php')) ?>"><i class="fa-solid fa-download" aria-hidden="true"></i>Downloads</a></li>
                                 <li><a class="dropdown-item" href="<?= e(base_url('member/reviews.php')) ?>"><i class="fa-solid fa-star" aria-hidden="true"></i>My Reviews</a></li>
+                                <?php if ($showSubscriptionLink): ?>
                                 <li><a class="dropdown-item" href="<?= e(base_url('member/subscription.php')) ?>"><i class="fa-solid fa-crown" aria-hidden="true"></i>Subscription</a></li>
+                                <?php endif; ?>
                                 <li><a class="dropdown-item" href="<?= e(base_url('member/profile.php')) ?>"><i class="fa-solid fa-user" aria-hidden="true"></i>Profile</a></li>
                                 <?php if ($userRole === 'admin'): ?>
                                     <li><a class="dropdown-item" href="<?= e(base_url('admin/index.php')) ?>"><i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i>Admin Panel</a></li>

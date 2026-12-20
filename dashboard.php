@@ -39,6 +39,12 @@ require_once __DIR__ . '/includes/header.php';
                     <?php if ($isActive): ?>
                         <span class="badge bg-success mb-2">⭐ Teacher Pro</span>
                         <p class="small mb-0">Unlimited downloads. Expires <?= e(format_date($membership['expiry_date'])) ?></p>
+                    <?php elseif (site_is_free()): ?>
+                        <span class="badge bg-secondary mb-2">Free Account</span>
+                        <p class="small mb-2">Every resource is free to download with your account.</p>
+                        <?php if (fundraising_enabled()): ?>
+                            <p class="small mb-0"><a href="<?= e(base_url('support.php')) ?>"><i class="fa-solid fa-mug-hot me-1" aria-hidden="true"></i>Help keep it free: buy us a coffee &rarr;</a></p>
+                        <?php endif; ?>
                     <?php else: ?>
                         <span class="badge bg-secondary mb-2">Free Plan</span>
                         <?php if (free_download_limit_enabled()): ?>

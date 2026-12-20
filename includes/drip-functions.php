@@ -16,6 +16,7 @@ require_once __DIR__ . '/email.php';
 require_once __DIR__ . '/membership.php';
 require_once __DIR__ . '/currency-functions.php';
 require_once __DIR__ . '/resource-functions.php';
+require_once __DIR__ . '/donation-functions.php';
 
 const DRIP_STEPS = [1, 2, 3];
 
@@ -362,8 +363,13 @@ function build_drip_email(int $step, array $user, string $unsubscribeToken): arr
             . "Play classroom games: {$gamesUrl}\n";
     } elseif ($step === 2) {
         $example = get_drip_pro_pack_example();
-        $credits = max(0, (int)($user['pro_trial_credits'] ?? 0));
-        $proUrl = $link('resources.php?access=members');
+        $freeMode = site_is_free();
+        // Free mode: packs are free, so no credits to mention and no "Pro" label.
+        $credits = $freeMode ? 0 : max(0, (int)($user['pro_trial_credits'] ?? 0));
+        $proUrl = $freeMode ? $link('resources.php?resource_type=' . rawurlencode('Complete Lesson Pack')) : $link('resources.php?access=members');
+        $packLabel = $freeMode ? 'A free <strong>Complete Lesson Pack</strong>' : 'A Teacher Pro <strong>Complete Lesson Pack</strong>';
+        $packLabelText = $freeMode ? 'A free Complete Lesson Pack' : 'A Teacher Pro Complete Lesson Pack';
+        $packCta = $freeMode ? 'Explore Complete Lesson Packs' : 'Explore Pro lesson packs';
         $exampleUrl = $example ? $link('resource.php?slug=' . rawurlencode($example['slug'])) : null;
         $packItems = [
             'Editable PowerPoint slides with speaker notes',
@@ -384,7 +390,7 @@ function build_drip_email(int $step, array $user, string $unsubscribeToken): arr
         $body = $p('Hi ' . e($name) . ',')
             . $p('Most of us know the feeling: the worksheet is ready, but the lesson isn\'t. You still need slides to introduce the topic, something visual for vocabulary, a way to check understanding and homework to send home. That is where the evenings go.')
             . $h2('A worksheet vs. a Complete Lesson Pack')
-            . $p('A single worksheet covers one activity. A Teacher Pro <strong>Complete Lesson Pack</strong> covers the whole lesson, from the first slide to the homework:')
+            . $p('A single worksheet covers one activity. ' . $packLabel . ' covers the whole lesson, from the first slide to the homework:')
             . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F4F6FB;border-radius:12px;margin-bottom:18px;"><tr><td style="padding:14px 20px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0">' . $itemsHtml . '</table></td></tr></table>'
             . $p('Teach a few lessons a week from packs like these and it adds up to hours of prep saved. Open the pack, check the slides and teach.')
             . ($example ? $p('See one for yourself: <a href="' . e($exampleUrl) . '" style="color:' . $s['navy'] . ';font-weight:800;">' . e($example['title']) . '</a>' . (!empty($example['grade_level']) ? ' (' . e($example['grade_level']) . ')' : '') . '.') : '')
@@ -392,16 +398,45 @@ function build_drip_email(int $step, array $user, string $unsubscribeToken): arr
                 ? '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#FFF1CC;border-radius:12px;margin-bottom:18px;"><tr><td style="padding:16px 20px;font-family:' . $s['text'] . ';font-size:15px;line-height:1.55;color:' . $s['ink'] . ';">'
                   . '🎁 You still have <strong>' . $credits . ' Free Pro Preview' . ($credits === 1 ? '' : 's') . '</strong>. Each one unlocks a members-only resource, so you can try a full pack in class before deciding.</td></tr></table>'
                 : '')
-            . $button($proUrl, 'Explore Pro lesson packs');
+            . $button($proUrl, $packCta);
         $text = "Hi {$name},\n\n"
             . "Most of us know the feeling: the worksheet is ready, but the lesson isn't. You still need slides to introduce the topic, something visual for vocabulary, a way to check understanding and homework to send home. That is where the evenings go.\n\n"
             . "A WORKSHEET VS. A COMPLETE LESSON PACK\n"
-            . "A single worksheet covers one activity. A Teacher Pro Complete Lesson Pack covers the whole lesson:\n"
+            . 'A single worksheet covers one activity. ' . $packLabelText . " covers the whole lesson:\n"
             . implode("\n", array_map(static fn(string $i): string => '- ' . $i, $packItems)) . "\n\n"
             . "Teach a few lessons a week from packs like these and it adds up to hours of prep saved. Open the pack, check the slides and teach.\n\n"
             . ($example ? "See one for yourself: {$example['title']}\n{$exampleUrl}\n\n" : '')
             . ($credits > 0 ? "You still have {$credits} Free Pro Preview" . ($credits === 1 ? '' : 's') . ". Each one unlocks a members-only resource, so you can try a full pack in class before deciding.\n\n" : '')
-            . "Explore Pro lesson packs: {$proUrl}\n";
+            . $packCta . ": {$proUrl}\n";
+    } elseif (site_is_free()) {
+        // Day 7 in free mode: a thank-you, and a gentle ask instead of a sales pitch.
+        $resourcesUrl = $link('resources.php');
+        $requestUrl = $link('request-resource.php');
+        $supportUrl = $link('support.php');
+        $asks = fundraising_enabled();
+
+        $subject = 'Thank you for a week with ' . SITE_NAME . ', ' . $name;
+        $preheader = 'Everything on ' . SITE_NAME . ' is free. Here is how to get the most from it.';
+        $body = $p('Hi ' . e($name) . ',')
+            . $p('You have had your ' . e(SITE_NAME) . ' account for about a week now. Thank you for being here! Every worksheet, lesson pack and slide deck on the site is free to download, and new ones are added every week.')
+            . $button($resourcesUrl, 'Find your next lesson')
+            . $h2('Can\'t find what you need?')
+            . $p('Tell us what you are teaching and we will add it to our list. The most requested topics are made first. <a href="' . e($requestUrl) . '" style="color:' . $s['navy'] . ';font-weight:700;">Request a resource</a>.')
+            . ($asks
+                ? $h2('☕ Help keep it free')
+                  . $p(e(SITE_NAME) . ' has no paid plans. It runs on support from teachers. If our resources have saved you some evenings, you can buy us a coffee. It helps pay for hosting and new lessons, and keeps everything free for teachers who can\'t pay.')
+                  . $button($supportUrl, 'Buy us a coffee', false)
+                : '');
+        $text = "Hi {$name},\n\n"
+            . 'You have had your ' . SITE_NAME . " account for about a week now. Thank you for being here! Every worksheet, lesson pack and slide deck on the site is free to download, and new ones are added every week.\n\n"
+            . "Find your next lesson: {$resourcesUrl}\n\n"
+            . "CAN'T FIND WHAT YOU NEED?\n"
+            . "Tell us what you are teaching and we will add it to our list. The most requested topics are made first.\n"
+            . "Request a resource: {$requestUrl}\n"
+            . ($asks
+                ? "\nHELP KEEP IT FREE\n" . SITE_NAME . " has no paid plans. It runs on support from teachers. If our resources have saved you some evenings, you can buy us a coffee. It helps pay for hosting and new lessons, and keeps everything free for teachers who can't pay.\n"
+                  . "Buy us a coffee: {$supportUrl}\n"
+                : '');
     } else {
         $currency = drip_currency_for_country($user['country'] ?? null);
         $prices = drip_price_parts($currency);

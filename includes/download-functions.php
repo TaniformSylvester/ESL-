@@ -6,6 +6,7 @@
  */
 
 require_once __DIR__ . '/settings-functions.php';
+require_once __DIR__ . '/donation-functions.php';
 
 /** Free Pro Preview credits a new account starts with (the column default in migrations/add_pro_trial_credits.sql). */
 if (!defined('PRO_TRIAL_CREDITS_TOTAL')) {
@@ -36,7 +37,8 @@ function can_download_resource(array $resource): bool
         return true;
     }
 
-    if (!empty($resource['is_free'])) {
+    // Free mode (donation model): every resource is free with an account.
+    if (resource_is_free($resource)) {
         return true;
     }
 
@@ -75,7 +77,7 @@ function has_pro_trial_unlock(int $userId, int $resourceId): bool
  */
 function can_use_pro_trial(array $resource): bool
 {
-    if (!is_logged_in() || is_admin() || isMemberActive() || !empty($resource['is_free'])) {
+    if (!is_logged_in() || is_admin() || isMemberActive() || resource_is_free($resource)) {
         return false;
     }
 
@@ -161,6 +163,11 @@ function download_signup_url(array $resource): string
  */
 function free_download_limit_enabled(): bool
 {
+    // There is nothing to upgrade to in free mode, so no monthly cap either.
+    if (site_is_free()) {
+        return false;
+    }
+
     $setting = get_setting('free_download_limit_enabled', '');
 
     return $setting === '' ? (bool)FREE_DOWNLOAD_LIMIT_ENABLED : $setting === '1';

@@ -274,7 +274,8 @@ function build_welcome_drip_email(int $user_id, string $name): array
     foreach ($popular as $resource) {
         $url = $link('resource.php?slug=' . rawurlencode($resource['slug']));
         $meta = trim(($resource['subject_name'] ?? '') . (!empty($resource['grade_level']) ? ' · ' . $resource['grade_level'] : '') . (!empty($resource['resource_type']) ? ' · ' . $resource['resource_type'] : ''), ' ·');
-        $badge = !empty($resource['is_free'])
+        require_once __DIR__ . '/donation-functions.php';
+        $badge = resource_is_free($resource)
             ? '<span style="font-family:' . $text . ';background:#DDF5F2;color:#0E7C73;border-radius:10px;padding:2px 8px;font-size:11px;font-weight:800;white-space:nowrap;">FREE</span>'
             : '<span style="font-family:' . $text . ';background:#FFF1CC;color:#7A5200;border-radius:10px;padding:2px 8px;font-size:11px;font-weight:800;white-space:nowrap;">PRO</span>';
         $popularHtml .= '<tr><td style="padding:12px 0;border-bottom:1px solid #E8ECF8;">'

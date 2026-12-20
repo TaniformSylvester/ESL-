@@ -2160,3 +2160,55 @@ body.bundle-lightbox-open {
 }
 :fullscreen .conversion-banner, body:has(:fullscreen) .conversion-banner { display: none; }
 @media print { .conversion-banner { display: none !important; } body.has-conversion-banner { padding-bottom: 0 !important; } }
+
+/* ---------------------------------------------------------------------
+   Support TeachLuma (support.php, includes/support-note.php)
+   --------------------------------------------------------------------- */
+.support-hero {
+    background: linear-gradient(180deg, var(--tl-cream) 0%, #fff 100%);
+}
+.support-goal {
+    max-width: 560px;
+}
+.support-progress {
+    height: 0.6rem;
+    background: var(--tl-navy-soft);
+    border-radius: 999px;
+}
+.support-progress-lg {
+    height: 1rem;
+}
+.support-progress .progress-bar {
+    background: linear-gradient(90deg, var(--tl-yellow) 0%, var(--tl-orange) 100%);
+    border-radius: 999px;
+}
+.support-reason-icon {
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 0.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--tl-yellow-soft);
+    color: var(--tl-orange-ink);
+    font-size: 1.15rem;
+}
+.support-amount {
+    padding: 0.85rem 0.5rem;
+    border-radius: 0.75rem;
+    line-height: 1.25;
+}
+.support-amount i {
+    font-size: 1.25rem;
+}
+.support-note {
+    background: var(--tl-yellow-soft);
+    border: 1px solid #f6dc9a;
+}
+.nav-support-link {
+    color: var(--tl-orange-ink) !important;
+    font-weight: 700;
+}
+.scroll-mt {
+    scroll-margin-top: 90px;
+}

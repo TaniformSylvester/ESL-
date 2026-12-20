@@ -854,6 +854,32 @@ CREATE TABLE IF NOT EXISTS admin_logs (
     CONSTRAINT fk_admin_logs_admin FOREIGN KEY (admin_id) REFERENCES users (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- ----------------------------------------------------------------------------
+-- donations (support.php fundraising; see migrations/add_donations.sql)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS donations (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id INT UNSIGNED NULL,
+    donor_name VARCHAR(100) NULL,
+    donor_email VARCHAR(255) NULL,
+    amount DECIMAL(10,2) NOT NULL,
+    currency CHAR(3) NOT NULL DEFAULT 'THB',
+    method ENUM('promptpay','stripe') NOT NULL,
+    message VARCHAR(300) NULL,
+    show_name TINYINT(1) NOT NULL DEFAULT 0,
+    slip_path VARCHAR(255) NULL,
+    stripe_session_id VARCHAR(255) NULL,
+    status ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending',
+    admin_note VARCHAR(255) NULL,
+    reviewed_by INT UNSIGNED NULL,
+    reviewed_at DATETIME NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_donations_stripe_session (stripe_session_id),
+    KEY idx_donations_status (status, created_at),
+    KEY idx_donations_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- ============================================================================

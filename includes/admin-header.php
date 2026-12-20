@@ -21,6 +21,7 @@ $navItems = [
     ['label' => 'Teacher Hub',    'href' => 'admin/guides.php',      'icon' => 'fa-book-open',    'match' => ['guides.php', 'guide-add.php', 'guide-edit.php']],
     ['label' => 'Resource Automation', 'href' => 'admin/automation.php', 'icon' => 'fa-robot',     'match' => ['automation.php', 'automation-item.php']],
     ['label' => 'Payments',       'href' => 'admin/payments.php',    'icon' => 'fa-money-bill',   'match' => ['payments.php']],
+    ['label' => 'Donations',      'href' => 'admin/donations.php',   'icon' => 'fa-mug-hot',      'match' => ['donations.php', 'donation-slip.php']],
     ['label' => 'Subscriptions',  'href' => 'admin/subscriptions.php', 'icon' => 'fa-id-card',    'match' => ['subscriptions.php']],
     ['label' => 'Settings',       'href' => 'admin/settings.php',    'icon' => 'fa-gear',         'match' => ['settings.php']],
 ];

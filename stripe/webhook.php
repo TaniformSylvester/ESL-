@@ -12,6 +12,7 @@ require_once __DIR__ . '/../includes/payment-functions.php';
 require_once __DIR__ . '/../includes/bundle-functions.php';
 require_once __DIR__ . '/../includes/stripe-functions.php';
 require_once __DIR__ . '/../includes/email.php';
+require_once __DIR__ . '/../includes/donation-functions.php';
 
 if (!STRIPE_ENABLED) {
     http_response_code(404);
@@ -32,6 +33,26 @@ $event = json_decode($payload, true);
 if (!is_array($event) || !isset($event['type'])) {
     http_response_code(400);
     exit('Malformed payload.');
+}
+
+// Gifts from support.php: no account needed, so they never reach the
+// user_id check below. Card gifts are paid when the session completes;
+// Stripe PromptPay gifts can clear later, in async_payment_succeeded.
+if (in_array($event['type'], ['checkout.session.completed', 'checkout.session.async_payment_succeeded'], true)
+    && (string)($event['data']['object']['metadata']['type'] ?? '') === 'donation') {
+    $session = $event['data']['object'];
+
+    if ((string)($session['payment_status'] ?? '') === 'paid' && strtolower((string)($session['currency'] ?? '')) === 'thb') {
+        record_stripe_donation(
+            (int)($session['metadata']['donation_id'] ?? 0),
+            (string)($session['id'] ?? ''),
+            (int)($session['amount_total'] ?? 0)
+        );
+    }
+
+    http_response_code(200);
+    echo 'ok';
+    exit;
 }
 
 if ($event['type'] === 'checkout.session.completed') {

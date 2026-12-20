@@ -71,7 +71,24 @@ $pageDescription = 'Free printable English (ESL/EFL), Math and Science worksheet
 // Single source of truth for the FAQ accordion below — also drives the
 // FAQPage schema, so the structured data can never drift from what a
 // visitor actually sees on the page.
-$faqItems = [
+$faqItems = site_is_free() ? [
+    [
+        'question' => 'Are TeachLuma resources really free?',
+        'answer'   => 'Yes. Every worksheet, lesson pack, slide deck and answer key on TeachLuma is free to download with a free account. There are no paid plans and nothing is locked.',
+    ],
+    [
+        'question' => 'What subjects does TeachLuma cover?',
+        'answer'   => 'TeachLuma provides English (ESL/EFL) resources from Kindergarten to Grade 10 (ages 5–16), plus Mathematics (Maths) and Science resources for Grades 1–6 (ages 6–12).',
+    ],
+    [
+        'question' => 'Why do I need an account to download?',
+        'answer'   => 'A free account keeps your favorites and download history, and shows us which resources teachers use most, so we know what to make next.',
+    ],
+    [
+        'question' => 'How is TeachLuma paid for?',
+        'answer'   => 'By teachers who choose to support it. If our resources save you time, you can buy us a coffee on the Support page. Giving is optional and does not unlock anything extra.',
+    ],
+] : [
     [
         'question' => 'How many resources can I download for free?',
         'answer'   => 'Free resources are ' . free_download_allowance_inline() . ' with a free TeachLuma account, and every free account also gets 3 Free Pro Previews of members-only resources. Beyond that, members-only resources need a Teacher Pro membership.',
@@ -460,11 +477,23 @@ require_once __DIR__ . '/includes/header.php';
     <div class="container">
         <div class="row g-4">
             <div class="col-lg-6" data-reveal>
+                <?php if (site_is_free()): ?>
+                <div class="cta-card tone-gold">
+                    <span class="icon-bubble mb-3" aria-hidden="true"><i class="fa-solid fa-mug-hot"></i></span>
+                    <h2>Free for every teacher</h2>
+                    <p class="mb-4">Every resource on <?= e(SITE_NAME) ?> is free to download with a free account. If our worksheets save you time, you can help keep them free.</p>
+                    <?php if (fundraising_enabled()): ?>
+                        <a href="<?= e(base_url('support.php')) ?>" class="btn btn-primary"><i class="fa-solid fa-mug-hot me-2" aria-hidden="true"></i>Buy us a coffee</a>
+                    <?php else: ?>
+                        <a href="<?= e(base_url('resources.php')) ?>" class="btn btn-primary">Browse Resources</a>
+                    <?php endif; ?>
+                <?php else: ?>
                 <div class="cta-card tone-gold">
                     <span class="icon-bubble mb-3" aria-hidden="true"><i class="fa-solid fa-crown"></i></span>
                     <h2>Free to start. Affordable to grow.</h2>
                     <p class="mb-4">Free resources are <?= e(free_download_allowance_inline()) ?> with a free account, plus 3 Free Pro Previews. When you're ready for the full members-only library, Teacher Pro is <?= plan_price_tag('monthly') ?>/month or <?= plan_price_tag('annual') ?>/year.</p>
                     <a href="<?= e(base_url('pricing.php')) ?>" class="btn btn-primary">See Pricing &amp; Plans</a>
+                <?php endif; ?>
                 </div>
             </div>
             <div class="col-lg-6" data-reveal>

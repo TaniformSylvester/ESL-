@@ -5,6 +5,7 @@ require_once __DIR__ . '/includes/resource-functions.php';
 require_once __DIR__ . '/includes/favorites-functions.php';
 require_once __DIR__ . '/includes/subject-functions.php';
 require_once __DIR__ . '/includes/seo-functions.php';
+require_once __DIR__ . '/includes/donation-functions.php';
 
 $filters = [
     'search'        => trim((string)($_GET['search'] ?? '')),
@@ -144,6 +145,7 @@ require_once __DIR__ . '/includes/header.php';
                 <?php endforeach; ?>
             </select>
         </div>
+        <?php if (!site_is_free()): /* every resource is free in free mode */ ?>
         <div class="col-12 col-lg-1 col-md-6">
             <label for="filter-access" class="visually-hidden">Access</label>
             <select id="filter-access" name="access" class="form-select">
@@ -152,6 +154,7 @@ require_once __DIR__ . '/includes/header.php';
                 <option value="members" <?= $filters['access'] === 'members' ? 'selected' : '' ?>>Members Only</option>
             </select>
         </div>
+        <?php endif; ?>
         <div class="col-12 col-lg-1 col-md-6 d-grid">
             <button type="submit" class="btn btn-primary" aria-label="Search"><i class="fa-solid fa-magnifying-glass"></i></button>
         </div>
