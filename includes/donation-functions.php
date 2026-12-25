@@ -22,13 +22,25 @@ const DONATION_MIN_THB = 20;
 const DONATION_MAX_THB = 100000;
 const DONATION_DEFAULT_GOAL_THB = 20000;
 
-/** Suggested amounts on support.php: [baht, label, icon]. */
+/**
+ * The total raised, the goal, the progress bar and the gift count stay
+ * hidden everywhere on the public site until at least this many real
+ * (non-test) gifts have been approved. Change this number to move the line.
+ */
+const DONATION_PUBLIC_MIN_GIFTS = 5;
+
+/**
+ * Suggested amounts: [baht, label, icon]. Used on support.php and in the
+ * after-download message, so both always offer the same choices.
+ */
 const DONATION_PRESETS = [
-    [50,  'A coffee',               'fa-mug-hot'],
-    [150, 'A lunch',                'fa-bowl-rice'],
-    [300, 'A new lesson pack',      'fa-book-open'],
-    [1000, 'A month of hosting',    'fa-server'],
+    [50,  'A coffee',          'fa-mug-hot'],
+    [100, 'Two coffees',       'fa-mug-saucer'],
+    [300, 'A big thank you',   'fa-heart'],
 ];
+
+/** Events the browser may report to api/donation-event.php (see record_donation_event()). */
+const DONATION_CLIENT_EVENTS = ['ask_shown', 'ask_amount_click', 'ask_maybe_later'];
 
 /** Whether every resource is free to download with an account (the donation model). */
 function site_is_free(): bool
@@ -86,9 +98,52 @@ function donations_table_ready(): bool
 }
 
 /**
- * Everything the goal bar needs.
+ * Whether migrations/add_donation_tracking.sql has added donations.is_test.
+ * Until it has, nothing can be marked as a test yet, and the code still
+ * runs (it just can't leave test rows out).
+ */
+function donations_has_test_flag(): bool
+{
+    static $has = null;
+
+    if ($has === null) {
+        $has = false;
+        if (donations_table_ready()) {
+            try {
+                $has = (bool)getDB()->query("SHOW COLUMNS FROM donations LIKE 'is_test'")->fetch();
+            } catch (PDOException $e) {
+                $has = false;
+            }
+        }
+    }
+
+    return $has;
+}
+
+/** SQL condition that leaves test gifts out ("1=1" before the migration has run). */
+function donation_real_sql(string $alias = ''): string
+{
+    return donations_has_test_flag() ? ($alias !== '' ? $alias . '.' : '') . 'is_test = 0' : '1=1';
+}
+
+/**
+ * Whether the site is using Stripe test keys. Every gift started while it
+ * is gets is_test = 1, so test-mode payments never reach a public total.
+ */
+function stripe_is_test_mode(): bool
+{
+    $key = defined('STRIPE_SECRET_KEY') ? (string)STRIPE_SECRET_KEY : '';
+
+    return str_starts_with($key, 'sk_test_') || str_starts_with($key, 'rk_test_');
+}
+
+/**
+ * Everything the goal bar needs. Test gifts are never counted.
  *
- * @return array{raised: float, goal: float, percent: int, supporters: int, remaining: float}
+ * 'public' is false until DONATION_PUBLIC_MIN_GIFTS real gifts are in: the
+ * public pages then show no total, no goal, no bar and no count at all.
+ *
+ * @return array{raised: float, goal: float, percent: int, supporters: int, remaining: float, public: bool}
  */
 function fundraising_progress(): array
 {
@@ -98,7 +153,7 @@ function fundraising_progress(): array
     if (donations_table_ready()) {
         $row = getDB()->query(
             "SELECT COALESCE(SUM(amount), 0) AS total, COUNT(*) AS gifts
-             FROM donations WHERE status = 'approved' AND currency = 'THB'"
+             FROM donations WHERE status = 'approved' AND currency = 'THB' AND " . donation_real_sql()
         )->fetch();
         $raised += (float)$row['total'];
         $supporters = (int)$row['gifts'];
@@ -112,7 +167,28 @@ function fundraising_progress(): array
         'percent'    => (int)min(100, floor($raised / $goal * 100)),
         'supporters' => $supporters,
         'remaining'  => max(0.0, $goal - $raised),
+        'public'     => $supporters >= DONATION_PUBLIC_MIN_GIFTS,
     ];
+}
+
+/** The amount a ?amount= link asks for: a whole-baht amount, 'other', or null. */
+function requested_donation_amount($raw)
+{
+    $raw = trim((string)$raw);
+    if ($raw === 'other') {
+        return 'other';
+    }
+
+    return parse_donation_amount($raw);
+}
+
+/** Whether the "About me" section on support.php has both a photo and a story. */
+function support_story(): ?array
+{
+    $photo = trim(get_setting('support_story_photo', ''));
+    $text = trim(get_setting('support_story_text', ''));
+
+    return ($photo !== '' && $text !== '') ? ['photo' => $photo, 'text' => $text] : null;
 }
 
 function format_baht(float $amount): string
@@ -235,6 +311,9 @@ function create_donation_checkout(?int $userId, array $input): array
          VALUES (?, ?, ?, ?, 'THB', 'stripe', ?, ?, 'pending')"
     )->execute([$userId, $donor['donor_name'], $donor['donor_email'], $amount, $donor['message'], $donor['show_name']]);
     $donationId = (int)$db->lastInsertId();
+    if (stripe_is_test_mode() && donations_has_test_flag()) {
+        $db->prepare('UPDATE donations SET is_test = 1 WHERE id = ?')->execute([$donationId]);
+    }
 
     $params = [
         'mode'                 => 'payment',
@@ -275,9 +354,10 @@ function create_donation_checkout(?int $userId, array $input): array
 /**
  * Called by the webhook once Stripe confirms the money cleared. Takes the
  * amount Stripe actually charged, and only ever moves a row from pending to
- * approved, so a repeated webhook can't count a gift twice.
+ * approved, so a repeated webhook can't count a gift twice. A payment made
+ * in Stripe test mode ($livemode false) is marked as a test.
  */
-function record_stripe_donation(int $donationId, string $sessionId, ?int $amountTotalSatang): bool
+function record_stripe_donation(int $donationId, string $sessionId, ?int $amountTotalSatang, bool $livemode = true): bool
 {
     if ($donationId <= 0 || $sessionId === '' || !donations_table_ready()) {
         return false;
@@ -291,8 +371,13 @@ function record_stripe_donation(int $donationId, string $sessionId, ?int $amount
            AND (stripe_session_id IS NULL OR stripe_session_id = ?)"
     );
     $stmt->execute([$amountTotalSatang === null ? null : $amountTotalSatang / 100, $sessionId, $donationId, $sessionId]);
+    $approved = $stmt->rowCount() > 0;
 
-    return $stmt->rowCount() > 0;
+    if (!$livemode && donations_has_test_flag()) {
+        getDB()->prepare("UPDATE donations SET is_test = 1 WHERE id = ? AND method = 'stripe'")->execute([$donationId]);
+    }
+
+    return $approved;
 }
 
 /**
@@ -308,7 +393,7 @@ function get_public_supporters(int $limit = 12): array
 
     $stmt = getDB()->prepare(
         "SELECT donor_name, message, created_at FROM donations
-         WHERE status = 'approved' AND show_name = 1 AND donor_name IS NOT NULL
+         WHERE status = 'approved' AND show_name = 1 AND donor_name IS NOT NULL AND " . donation_real_sql() . "
          ORDER BY COALESCE(reviewed_at, created_at) DESC LIMIT ?"
     );
     $stmt->bindValue(1, $limit, PDO::PARAM_INT);
@@ -375,6 +460,18 @@ function count_pending_donations(): int
     return (int)getDB()->query("SELECT COUNT(*) FROM donations WHERE status = 'pending' AND method = 'promptpay'")->fetchColumn();
 }
 
+/** Marks a gift as a test (left out of every public total and count), or back as real. */
+function set_donation_test_flag(int $id, bool $isTest): bool
+{
+    if (!donations_has_test_flag()) {
+        return false;
+    }
+    $stmt = getDB()->prepare('UPDATE donations SET is_test = ? WHERE id = ?');
+    $stmt->execute([$isTest ? 1 : 0, $id]);
+
+    return $stmt->rowCount() > 0;
+}
+
 /** Approves or rejects a PromptPay gift. Card gifts are settled by Stripe only. */
 function review_donation(int $id, string $decision, int $adminId, string $note = ''): bool
 {
@@ -389,4 +486,139 @@ function review_donation(int $id, string $decision, int $adminId, string $note =
     $stmt->execute([$decision, $note !== '' ? mb_substr($note, 0, 255) : null, $adminId, $id]);
 
     return $stmt->rowCount() > 0;
+}
+
+// -----------------------------------------------------------------------
+// MEASURING THE ASK (api/donation-event.php, Admin > Donation stats)
+// -----------------------------------------------------------------------
+
+/** Whether migrations/add_donation_tracking.sql has created donation_events. */
+function donation_events_ready(): bool
+{
+    static $ready = null;
+
+    if ($ready === null) {
+        try {
+            getDB()->query('SELECT 1 FROM donation_events LIMIT 1');
+            $ready = true;
+        } catch (PDOException $e) {
+            $ready = false;
+        }
+    }
+
+    return $ready;
+}
+
+/**
+ * Saves one anonymous event from the after-download message: only the event
+ * name, the amount (for an amount click; null for "Other amount") and the
+ * time. No user, email, IP address or browser details are stored.
+ *
+ * Returns false for anything not on the list, so the table can only ever
+ * hold these three kinds of row.
+ */
+function record_donation_event(string $event, ?int $amount = null): bool
+{
+    if (!in_array($event, DONATION_CLIENT_EVENTS, true) || !donation_events_ready()) {
+        return false;
+    }
+    if ($event === 'ask_amount_click') {
+        $presets = array_column(DONATION_PRESETS, 0);
+        if ($amount !== null && !in_array($amount, $presets, true)) {
+            return false;
+        }
+    } else {
+        $amount = null;
+    }
+
+    getDB()->prepare('INSERT INTO donation_events (event, amount) VALUES (?, ?)')->execute([$event, $amount]);
+
+    return true;
+}
+
+/**
+ * The numbers for Admin > Donation stats, for the last $days days.
+ * Test gifts are always left out.
+ *
+ * @return array<string, mixed>
+ */
+function donation_funnel_stats(int $days = 30): array
+{
+    $db = getDB();
+    $since = date('Y-m-d H:i:s', time() - $days * 86400);
+    $stats = [
+        'days'            => $days,
+        'downloads'       => 0,
+        'events_ready'    => donation_events_ready(),
+        'shown'           => 0,
+        'maybe_later'     => 0,
+        'amount_clicks'   => [],
+        'started'         => ['promptpay' => 0, 'stripe' => 0],
+        'completed'       => ['promptpay' => 0, 'stripe' => 0],
+        'completed_baht'  => ['promptpay' => 0.0, 'stripe' => 0.0],
+        'tests_left_out'  => 0,
+    ];
+    foreach (DONATION_PRESETS as [$baht]) {
+        $stats['amount_clicks'][(string)$baht] = 0;
+    }
+    $stats['amount_clicks']['other'] = 0;
+
+    $stmt = $db->prepare('SELECT COUNT(*) FROM downloads WHERE downloaded_at >= ?');
+    $stmt->execute([$since]);
+    $stats['downloads'] = (int)$stmt->fetchColumn();
+
+    if ($stats['events_ready']) {
+        $stmt = $db->prepare('SELECT event, amount, COUNT(*) AS n FROM donation_events WHERE created_at >= ? GROUP BY event, amount');
+        $stmt->execute([$since]);
+        foreach ($stmt->fetchAll() as $row) {
+            $n = (int)$row['n'];
+            if ($row['event'] === 'ask_shown') {
+                $stats['shown'] += $n;
+            } elseif ($row['event'] === 'ask_maybe_later') {
+                $stats['maybe_later'] += $n;
+            } elseif ($row['event'] === 'ask_amount_click') {
+                $key = $row['amount'] === null ? 'other' : (string)(int)$row['amount'];
+                if (isset($stats['amount_clicks'][$key])) {
+                    $stats['amount_clicks'][$key] += $n;
+                }
+            }
+        }
+    }
+
+    if (donations_table_ready()) {
+        $real = donation_real_sql();
+        // Started: a card checkout that actually opened at Stripe, or a
+        // PromptPay slip that was uploaded. Each creates one row.
+        $stmt = $db->prepare(
+            "SELECT method, COUNT(*) FROM donations
+             WHERE created_at >= ? AND $real
+               AND NOT (method = 'stripe' AND status = 'rejected' AND stripe_session_id IS NULL)
+             GROUP BY method"
+        );
+        $stmt->execute([$since]);
+        foreach ($stmt->fetchAll(PDO::FETCH_NUM) as [$method, $n]) {
+            $stats['started'][$method] = (int)$n;
+        }
+
+        // Completed: card gifts approved by the Stripe webhook, PromptPay
+        // gifts approved by hand in Admin > Donations. Dated by approval.
+        $stmt = $db->prepare(
+            "SELECT method, COUNT(*), COALESCE(SUM(amount), 0) FROM donations
+             WHERE status = 'approved' AND COALESCE(reviewed_at, created_at) >= ? AND $real
+             GROUP BY method"
+        );
+        $stmt->execute([$since]);
+        foreach ($stmt->fetchAll(PDO::FETCH_NUM) as [$method, $n, $sum]) {
+            $stats['completed'][$method] = (int)$n;
+            $stats['completed_baht'][$method] = (float)$sum;
+        }
+
+        if (donations_has_test_flag()) {
+            $stmt = $db->prepare('SELECT COUNT(*) FROM donations WHERE is_test = 1 AND created_at >= ?');
+            $stmt->execute([$since]);
+            $stats['tests_left_out'] = (int)$stmt->fetchColumn();
+        }
+    }
+
+    return $stats;
 }

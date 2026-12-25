@@ -32,7 +32,7 @@ if (site_is_free() && $bannerLoggedIn) {
     if (!fundraising_enabled()) {
         return;
     }
-    $bannerText = 'Using ' . SITE_NAME . ' in your classroom? Everything here is free. A coffee helps us keep it that way.';
+    $bannerText = 'Using ' . SITE_NAME . ' in your classroom? Every resource here is free. A coffee helps us keep it that way.';
     $bannerShort = 'Free for every teacher. Buy us a coffee?';
     $bannerCta = 'Buy us a coffee';
     $bannerUrl = base_url('support.php');

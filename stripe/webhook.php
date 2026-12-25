@@ -50,7 +50,10 @@ if (in_array($event['type'], ['checkout.session.completed', 'checkout.session.as
         record_stripe_donation(
             (int)($session['metadata']['donation_id'] ?? 0),
             (string)($session['id'] ?? ''),
-            $paidInBaht ? (int)($session['amount_total'] ?? 0) : null
+            $paidInBaht ? (int)($session['amount_total'] ?? 0) : null,
+            // Stripe sets livemode false on every test-mode event: those
+            // gifts are marked as tests and never reach a public total.
+            ($event['livemode'] ?? true) !== false
         );
     }
 

@@ -74,7 +74,7 @@ $pageDescription = 'Free printable English (ESL/EFL), Math and Science worksheet
 $faqItems = site_is_free() ? [
     [
         'question' => 'Are TeachLuma resources really free?',
-        'answer'   => 'Yes. Every worksheet, lesson pack, slide deck and answer key on TeachLuma is free to download with a free account. There are no paid plans and nothing is locked.',
+        'answer'   => 'Yes. Every resource is free to download with a free account. Bundles are optional handpicked sets, and buying one helps keep the site running.',
     ],
     [
         'question' => 'What subjects does TeachLuma cover?',
@@ -86,7 +86,7 @@ $faqItems = site_is_free() ? [
     ],
     [
         'question' => 'How is TeachLuma paid for?',
-        'answer'   => 'By teachers who choose to support it. If our resources save you time, you can buy us a coffee on the Support page. Giving is optional and does not unlock anything extra.',
+        'answer'   => 'By teachers who choose to support it, with an optional gift on the Support page or by buying an optional bundle. Neither unlocks anything: every resource is free for everyone.',
     ],
 ] : [
     [
@@ -207,12 +207,16 @@ require_once __DIR__ . '/includes/header.php';
         <span class="support-reason-icon flex-shrink-0" aria-hidden="true"><i class="fa-solid fa-mug-hot"></i></span>
         <div class="flex-grow-1">
             <p class="fw-bold mb-1">Every resource here is free. Help us keep it that way.</p>
+            <?php if ($homeSupport['public']): ?>
             <p class="small text-secondary mb-2">We're raising <?= e(format_baht($homeSupport['goal'])) ?> for hosting and new lessons, games and worksheets.</p>
             <div class="progress support-progress mb-1" role="progressbar" aria-label="Fundraising goal"
                  aria-valuenow="<?= (int)$homeSupport['percent'] ?>" aria-valuemin="0" aria-valuemax="100">
                 <div class="progress-bar" style="width: <?= max(3, (int)$homeSupport['percent']) ?>%"></div>
             </div>
-            <span class="small text-secondary"><?= e(format_baht($homeSupport['raised'])) ?> of <?= e(format_baht($homeSupport['goal'])) ?> raised<?= $homeSupport['supporters'] > 0 ? ' &middot; ' . number_format($homeSupport['supporters']) . ' ' . ($homeSupport['supporters'] === 1 ? 'gift' : 'gifts') : '' ?></span>
+            <span class="small text-secondary"><?= e(format_baht($homeSupport['raised'])) ?> of <?= e(format_baht($homeSupport['goal'])) ?> raised &middot; <?= number_format($homeSupport['supporters']) ?> gifts</span>
+            <?php else: ?>
+            <p class="small text-secondary mb-0">If our resources save you time, a small gift helps pay for hosting and new lessons, games and worksheets. Giving is optional and unlocks nothing.</p>
+            <?php endif; ?>
         </div>
         <a href="<?= e(base_url('support.php')) ?>" class="btn btn-warning btn-lg flex-shrink-0"
            data-ga-event="support_click" data-ga-params="<?= e(json_encode(['location' => 'home_strip'])) ?>">
@@ -453,7 +457,7 @@ require_once __DIR__ . '/includes/header.php';
             <div>
                 <p class="section-eyebrow">Bundles</p>
                 <h2 class="section-title mb-2" id="bundles-title">Featured bundles</h2>
-                <p class="section-lead">Save money by getting related resources together in one purchase.</p>
+                <p class="section-lead"><?= site_is_free() ? 'Every resource is free. Bundles are optional handpicked sets, and buying one helps keep the site running.' : 'Save money by getting related resources together in one purchase.' ?></p>
             </div>
             <a href="<?= e(base_url('bundles.php')) ?>" class="link-arrow">View all bundles <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
         </div>

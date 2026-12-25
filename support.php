@@ -1,10 +1,13 @@
 <?php
 /**
- * "Support TeachLuma": the fundraising page that replaces paid plans.
- * Every resource is free (see includes/donation-functions.php); this page
- * shows the goal, the reasons, and takes gifts by PromptPay QR (slip,
- * approved in Admin > Donations) or by card through Stripe (approved
- * automatically by stripe/webhook.php).
+ * "Support TeachLuma": optional gifts. Every resource is free (see
+ * includes/donation-functions.php); this page says what gifts pay for and
+ * takes them by PromptPay QR (slip, approved in Admin > Donations) or by
+ * card through Stripe (approved automatically by stripe/webhook.php).
+ *
+ * The total, goal and bar only appear once DONATION_PUBLIC_MIN_GIFTS real
+ * gifts are in. ?amount=50|100|300|other (from the after-download message)
+ * pre-selects an amount.
  */
 require_once __DIR__ . '/includes/init.php';
 require_once __DIR__ . '/includes/auth.php';
@@ -60,22 +63,25 @@ $progress = fundraising_progress();
 $supporters = get_public_supporters(12);
 $totalResources = get_published_resource_count();
 
-$selectedAmount = parse_donation_amount($old['amount'] ?? '') ?? DONATION_PRESETS[0][0];
+$requested = requested_donation_amount($_GET['amount'] ?? '');
+$focusOther = $requested === 'other' && !$old;
+$selectedAmount = parse_donation_amount($old['amount'] ?? '')
+    ?? (is_int($requested) ? $requested : DONATION_PRESETS[0][0]);
+$story = support_story();
 $isPreset = in_array($selectedAmount, array_column(DONATION_PRESETS, 0), true);
 $openTab = (($old['action'] ?? '') === 'card' || $scanToPay === null) ? 'card' : 'promptpay';
 $promptTarget = $scanToPay !== null && $scanToPay['mode'] === 'generated' ? promptpay_target($scanToPay['promptpay_id']) : null;
 
-// Why the money is needed. Plain and specific: what a gift pays for.
+// What a gift pays for. Plain and specific.
 $reasons = [
-    ['fa-server', 'Keep the site online', 'Hosting, storage and bandwidth for thousands of downloads every month, so files open fast wherever you teach.'],
-    ['fa-book-open', 'Make new resources every week', 'Worksheets, lesson packs, slides and answer keys, checked and laid out ready to print.'],
+    ['fa-server', 'Keep the site online', 'Hosting, storage and bandwidth, so files open fast wherever you teach.'],
+    ['fa-book-open', 'Make new resources', 'Worksheets, lesson packs, slides and answer keys, checked and laid out ready to print.'],
     ['fa-gamepad', 'Build more classroom games and tools', 'Games that run in the browser on a classroom screen, with no downloads and no sign-up for students.'],
-    ['fa-unlock', 'Keep everything free', 'No paywalls and no "members only" locks, for teachers who can\'t pay for resources.'],
+    ['fa-unlock', 'Keep single resources free', 'Every resource stays free to download with a free account, for teachers who can\'t pay.'],
 ];
 
-$pageTitle = 'Support ' . SITE_NAME . ' — Help Us Raise ' . format_baht($progress['goal']);
-$pageDescription = 'Every ' . SITE_NAME . ' resource is free for teachers. Help us raise ' . format_baht($progress['goal'])
-    . ' to keep the site online and keep making new worksheets, lesson packs and classroom games. Give by PromptPay QR or card.';
+$pageTitle = 'Support ' . SITE_NAME;
+$pageDescription = 'Every ' . SITE_NAME . ' resource is free for teachers. If our worksheets save you time, a small gift helps pay for hosting and new resources. Giving is optional. Give by PromptPay QR or card.';
 require_once __DIR__ . '/includes/header.php';
 ?>
 <div class="support-hero py-5">
@@ -84,12 +90,16 @@ require_once __DIR__ . '/includes/header.php';
             <div class="col-lg-8 text-center">
                 <p class="text-uppercase fw-bold small text-primary mb-2"><i class="fa-solid fa-heart me-1" aria-hidden="true"></i>Free for every teacher</p>
                 <h1 class="fw-bold mb-3">Help keep <?= e(SITE_NAME) ?> free</h1>
-                <p class="lead text-secondary mb-4">
+                <p class="lead text-secondary mb-3">
                     All <?= number_format($totalResources) ?> resources on <?= e(SITE_NAME) ?> are free to download with a free account.
-                    We're raising <strong><?= e(format_baht($progress['goal'])) ?></strong> to keep the site running and keep new resources coming.
-                    If our worksheets have saved you an evening of planning, you can buy us a coffee.
+                    <?php if ($progress['public']): ?>
+                        We're raising <strong><?= e(format_baht($progress['goal'])) ?></strong> to keep the site running and keep new resources coming.
+                    <?php endif; ?>
+                    If our worksheets have saved you time, you can buy us a coffee.
                 </p>
+                <p class="text-secondary mb-4"><strong>Giving is optional.</strong> It doesn't unlock anything: everything stays the same whether you give or not.</p>
 
+                <?php if ($progress['public']): ?>
                 <div class="support-goal card border-0 shadow-sm text-start mx-auto">
                     <div class="card-body p-4">
                         <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-2">
@@ -112,15 +122,33 @@ require_once __DIR__ . '/includes/header.php';
                         </p>
                     </div>
                 </div>
-                <a href="#give" class="btn btn-warning btn-lg mt-4 px-4"><i class="fa-solid fa-mug-hot me-2" aria-hidden="true"></i>Buy us a coffee</a>
+                <?php endif; ?>
+                <a href="#give" class="btn btn-warning btn-lg mt-2 px-4"><i class="fa-solid fa-mug-hot me-2" aria-hidden="true"></i>Buy us a coffee</a>
             </div>
         </div>
     </div>
 </div>
 
 <div class="container py-5">
-    <h2 class="h3 fw-bold text-center mb-2">What <?= e(format_baht($progress['goal'])) ?> pays for</h2>
-    <p class="text-secondary text-center mb-4 mx-auto" style="max-width:600px;">Every baht goes back into the site.</p>
+    <?php if ($story !== null): ?>
+    <!-- ABOUT ME: the owner's own photo and story, from Admin > Donations. Hidden until both are filled in. -->
+    <section class="row justify-content-center mb-5" aria-labelledby="story-title">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4 d-flex flex-column flex-sm-row gap-4 align-items-sm-center">
+                    <img src="<?= e(UPLOAD_THUMBNAIL_URL . '/' . rawurlencode($story['photo'])) ?>" alt="" class="support-story-photo flex-shrink-0" width="120" height="120">
+                    <div>
+                        <h2 class="h5 fw-bold mb-2" id="story-title">Who makes <?= e(SITE_NAME) ?></h2>
+                        <p class="mb-0 text-secondary" style="white-space:pre-line;"><?= e($story['text']) ?></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <?php endif; ?>
+
+    <h2 class="h3 fw-bold text-center mb-2">What a gift pays for</h2>
+    <p class="text-secondary text-center mb-4 mx-auto" style="max-width:600px;">The costs of running the site and making new resources.</p>
     <div class="row g-4 mb-5">
         <?php foreach ($reasons as [$icon, $title, $text]): ?>
             <div class="col-md-6 col-lg-3">
@@ -140,15 +168,15 @@ require_once __DIR__ . '/includes/header.php';
             <div class="card border-0 shadow-sm">
                 <div class="card-body p-4 p-md-5">
                     <h2 class="h3 fw-bold mb-1" id="give-title"><i class="fa-solid fa-mug-hot me-2 text-warning" aria-hidden="true"></i>Buy us a coffee</h2>
-                    <p class="text-secondary mb-4">Any amount helps. You don't need an account to give.</p>
+                    <p class="text-secondary mb-4">Any amount helps. You don't need an account to give, and giving unlocks nothing extra.</p>
 
                     <?php if ($thanks === 'promptpay'): ?>
                         <div class="alert alert-success" role="status">
-                            <strong>Thank you so much!</strong> We've got your slip. Once we've matched it, usually within a day, your gift is added to the total above.
+                            <strong>Thank you so much!</strong> We've got your slip. We check each slip by hand, usually within a day.
                         </div>
                     <?php elseif ($thanks === 'card'): ?>
                         <div class="alert alert-success" role="status">
-                            <strong>Thank you so much!</strong> Your card payment went through. It can take a minute to appear in the total above.
+                            <strong>Thank you so much!</strong> Your card payment went through.
                         </div>
                     <?php elseif (isset($_GET['cancelled'])): ?>
                         <div class="alert alert-secondary" role="status">The card payment was cancelled, and nothing was charged. You can try again, or use the PromptPay QR.</div>
@@ -168,14 +196,15 @@ require_once __DIR__ . '/includes/header.php';
                     <?php endif; ?>
 
                     <form method="post" action="<?= e(base_url('support.php')) ?>#give" enctype="multipart/form-data" id="donation-form" novalidate
-                          data-min="<?= (int)DONATION_MIN_THB ?>" data-max="<?= (int)DONATION_MAX_THB ?>">
+                          data-min="<?= (int)DONATION_MIN_THB ?>" data-max="<?= (int)DONATION_MAX_THB ?>"<?= $focusOther ? ' data-focus-other="1"' : '' ?>>
                         <?php csrf_field(); ?>
 
                         <fieldset class="mb-4">
                             <legend class="h6 fw-bold">1. Choose an amount</legend>
                             <div class="row g-2 support-amounts">
+                                <?php if ($focusOther) { $isPreset = false; } ?>
                                 <?php foreach (DONATION_PRESETS as $i => [$baht, $label, $icon]): ?>
-                                    <div class="col-6 col-md-3">
+                                    <div class="col-4">
                                         <input type="radio" class="btn-check" name="amount_choice" id="amount-<?= $i ?>" value="<?= (int)$baht ?>"
                                                <?= $isPreset && $selectedAmount === $baht ? 'checked' : '' ?>>
                                         <label class="btn btn-outline-primary w-100 support-amount" for="amount-<?= $i ?>">
@@ -187,12 +216,12 @@ require_once __DIR__ . '/includes/header.php';
                                 <?php endforeach; ?>
                             </div>
                             <div class="mt-3" style="max-width:260px;">
-                                <label class="form-label small fw-semibold" for="amount">Or enter your own amount (baht)</label>
+                                <label class="form-label small fw-semibold" for="amount">Other amount (baht)</label>
                                 <div class="input-group">
                                     <span class="input-group-text">฿</span>
                                     <input type="number" class="form-control <?= isset($errors['amount']) ? 'is-invalid' : '' ?>" id="amount" name="amount"
                                            min="<?= (int)DONATION_MIN_THB ?>" max="<?= (int)DONATION_MAX_THB ?>" step="1" inputmode="numeric"
-                                           value="<?= (int)$selectedAmount ?>" required>
+                                           value="<?= $focusOther ? '' : (int)$selectedAmount ?>" required>
                                 </div>
                                 <?php if (isset($errors['amount'])): ?><div class="invalid-feedback d-block"><?= e($errors['amount']) ?></div><?php endif; ?>
                             </div>
@@ -231,6 +260,7 @@ require_once __DIR__ . '/includes/header.php';
                         <fieldset>
                             <legend class="h6 fw-bold">3. Give</legend>
                             <?php if ($scanToPay !== null && $cardOn): ?>
+                                <p class="small text-secondary mb-2">In Thailand? PromptPay has no card fee, so more of your gift reaches us. Giving from another country? Choose <strong>Card</strong>.</p>
                                 <ul class="nav nav-pills gap-2 mb-3" role="tablist">
                                     <li class="nav-item" role="presentation">
                                         <button class="nav-link <?= $openTab === 'promptpay' ? 'active' : '' ?>" id="tab-promptpay" data-bs-toggle="pill" data-bs-target="#pay-promptpay" type="button" role="tab"
@@ -238,7 +268,7 @@ require_once __DIR__ . '/includes/header.php';
                                     </li>
                                     <li class="nav-item" role="presentation">
                                         <button class="nav-link <?= $openTab === 'card' ? 'active' : '' ?>" id="tab-card" data-bs-toggle="pill" data-bs-target="#pay-card" type="button" role="tab"
-                                                aria-controls="pay-card" aria-selected="<?= $openTab === 'card' ? 'true' : 'false' ?>"><i class="fa-solid fa-credit-card me-2" aria-hidden="true"></i>Card</button>
+                                                aria-controls="pay-card" aria-selected="<?= $openTab === 'card' ? 'true' : 'false' ?>"><i class="fa-solid fa-credit-card me-2" aria-hidden="true"></i>Card (any country)</button>
                                     </li>
                                 </ul>
                             <?php endif; ?>
@@ -339,9 +369,10 @@ require_once __DIR__ . '/includes/header.php';
             <div class="accordion" id="supportFaq">
                 <?php
                 $faqs = [
-                    ['Are all the resources really free?', 'Yes. Every worksheet, lesson pack and answer key can be downloaded with a free account. Giving is completely optional and doesn\'t unlock anything extra.'],
+                    ['Are all the resources really free?', 'Yes. Every resource is free. Bundles are optional handpicked sets, and buying one helps keep the site running. Giving here is optional too, and it doesn\'t unlock anything.'],
+                    ['What happens if I give?', 'Nothing changes on your account. You get exactly the same resources as everyone else. Your gift helps pay for hosting and new resources.'],
                     ['Why do I need an account to download?', 'A free account lets you keep favorites and your download history, and helps us see which resources teachers use most, so we know what to make next.'],
-                    ['How long does a PromptPay gift take to show?', 'We match each slip by hand, usually within a day. Card gifts are added automatically as soon as the payment goes through.'],
+                    ['How long does it take to check a PromptPay gift?', 'We check each slip by hand, usually within a day. Card gifts are confirmed automatically as soon as the payment goes through.'],
                     ['Can I give from outside Thailand?', $cardOn ? 'Yes. Choose Card and pay with any card; your bank converts the baht amount for you.' : 'Card giving is coming soon. For now, PromptPay works from any Thai bank account.'],
                     ['I paid for Teacher Pro before. What happens now?', 'Your membership carries on until its end date, and you won\'t be charged again. Everything you could download before is still there, along with the rest of the library.'],
                 ];

@@ -424,7 +424,7 @@ function build_drip_email(int $step, array $user, string $unsubscribeToken): arr
             . $p('Tell us what you are teaching and we will add it to our list. The most requested topics are made first. <a href="' . e($requestUrl) . '" style="color:' . $s['navy'] . ';font-weight:700;">Request a resource</a>.')
             . ($asks
                 ? $h2('☕ Help keep it free')
-                  . $p(e(SITE_NAME) . ' has no paid plans. It runs on support from teachers. If our resources have saved you some evenings, you can buy us a coffee. It helps pay for hosting and new lessons, and keeps everything free for teachers who can\'t pay.')
+                  . $p('Every resource on ' . e(SITE_NAME) . ' is free. The site runs on support from teachers: optional gifts, and optional bundles. If our resources have saved you some evenings, you can buy us a coffee. It helps pay for hosting and new lessons, and keeps everything free for teachers who can\'t pay.')
                   . $button($supportUrl, 'Buy us a coffee', false)
                 : '');
         $text = "Hi {$name},\n\n"
@@ -434,7 +434,7 @@ function build_drip_email(int $step, array $user, string $unsubscribeToken): arr
             . "Tell us what you are teaching and we will add it to our list. The most requested topics are made first.\n"
             . "Request a resource: {$requestUrl}\n"
             . ($asks
-                ? "\nHELP KEEP IT FREE\n" . SITE_NAME . " has no paid plans. It runs on support from teachers. If our resources have saved you some evenings, you can buy us a coffee. It helps pay for hosting and new lessons, and keeps everything free for teachers who can't pay.\n"
+                ? "\nHELP KEEP IT FREE\nEvery resource on " . SITE_NAME . " is free. The site runs on support from teachers: optional gifts, and optional bundles. If our resources have saved you some evenings, you can buy us a coffee. It helps pay for hosting and new lessons, and keeps everything free for teachers who can't pay.\n"
                   . "Buy us a coffee: {$supportUrl}\n"
                 : '');
     } else {

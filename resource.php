@@ -10,6 +10,7 @@ require_once __DIR__ . '/includes/favorites-functions.php';
 require_once __DIR__ . '/includes/review-functions.php';
 require_once __DIR__ . '/includes/seo-functions.php';
 require_once __DIR__ . '/includes/guide-functions.php';
+require_once __DIR__ . '/includes/promptpay-functions.php';
 
 $slug = trim((string)($_GET['slug'] ?? ''));
 $resource = $slug !== '' ? get_resource_by_slug($slug) : null;
@@ -109,6 +110,10 @@ $canFetchFiles = ($canDownload && !$freeQuotaBlocked) || $canUseProTrial;
 $showUpgradePrompts = !$isPro && !is_admin() && !site_is_free();
 // In free mode the same spot carries a quiet "keep it free" note instead.
 $showSupportNote = site_is_free() && fundraising_enabled() && !is_admin();
+// After a download starts, a small gift message (includes/donation-ask.php)
+// replaces the static note, so nobody is asked twice on the same screen.
+$showDonationAsk = $showSupportNote && donations_table_ready()
+    && (STRIPE_ENABLED || scan_to_pay_config() !== null);
 $proPackSuggestion = ($showUpgradePrompts && $resource['is_free']) ? get_pro_pack_suggestion($resource) : null;
 $isFavorited = $isLoggedIn && is_favorited((int)$_SESSION['user_id'], (int)$resource['id']);
 $previewUrl = !empty($resource['preview_image']) ? UPLOAD_PREVIEW_URL . '/' . rawurlencode($resource['preview_image']) : null;
@@ -391,7 +396,9 @@ require_once __DIR__ . '/includes/header.php';
                     <?php if ($showUpgradePrompts): ?>
                         <?php require __DIR__ . '/includes/post-download-upsell.php'; ?>
                     <?php endif; ?>
-                    <?php if ($showSupportNote): ?>
+                    <?php if ($showDonationAsk): ?>
+                        <?php require __DIR__ . '/includes/donation-ask.php'; ?>
+                    <?php elseif ($showSupportNote): ?>
                         <?php require __DIR__ . '/includes/support-note.php'; ?>
                     <?php endif; ?>
                     <p class="small text-secondary mt-2 mb-0">

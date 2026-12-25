@@ -6,6 +6,7 @@ require_once __DIR__ . '/includes/resource-functions.php';
 require_once __DIR__ . '/includes/favorites-functions.php';
 require_once __DIR__ . '/includes/seo-functions.php';
 require_once __DIR__ . '/includes/stripe-functions.php';
+require_once __DIR__ . '/includes/donation-functions.php';
 
 $slug = trim((string)($_GET['slug'] ?? ''));
 $bundle = $slug !== '' ? get_published_bundle_by_slug($slug) : null;
@@ -50,7 +51,9 @@ if ($isLoggedIn && ($_GET['stripe'] ?? '') === 'success' && isset($_GET['session
 $pageTitle = $bundle['title'];
 $pageDescription = !empty($bundle['description'])
     ? seo_truncate_at_word($bundle['description'], 160)
-    : ($bundle['title'] . ' — a one-time resource bundle from ' . SITE_NAME . '. Pay once, keep permanent access.');
+    : (site_is_free()
+        ? $bundle['title'] . ' — an optional handpicked set from ' . SITE_NAME . '. Every item in it is also free to download on its own.'
+        : $bundle['title'] . ' — a one-time resource bundle from ' . SITE_NAME . '. Pay once, keep permanent access.');
 require_once __DIR__ . '/includes/header.php';
 ?>
 <div class="container py-5">
@@ -153,10 +156,15 @@ require_once __DIR__ . '/includes/header.php';
                     <?php if ($bundleHasSavings): ?>
                         <p class="mb-2"><span class="badge bg-danger">Save <?= $bundleSavingsPct ?>%</span></p>
                     <?php endif; ?>
-                    <p class="text-secondary small mb-4">One-time payment &mdash; no subscription, no expiry.</p>
+                    <?php if (site_is_free()): ?>
+                        <p class="small mb-2"><i class="fa-solid fa-circle-info me-1 text-primary" aria-hidden="true"></i><strong>Every item in this bundle is also free to download on its own.</strong></p>
+                        <p class="text-secondary small mb-4">Buying it is optional: a one-time payment that helps keep the site running.</p>
+                    <?php else: ?>
+                        <p class="text-secondary small mb-4">One-time payment &mdash; no subscription, no expiry.</p>
+                    <?php endif; ?>
 
                     <?php if ($alreadyOwned): ?>
-                        <p class="alert alert-success mb-0"><i class="fa-solid fa-circle-check me-1"></i>You own this bundle. Every resource below is unlocked for you.</p>
+                        <p class="alert alert-success mb-0"><i class="fa-solid fa-circle-check me-1"></i><?= site_is_free() ? 'You bought this bundle. Thank you for helping keep the site running.' : 'You own this bundle. Every resource below is unlocked for you.' ?></p>
                     <?php elseif (!STRIPE_ENABLED): ?>
                         <p class="alert alert-warning mb-0">Purchases are temporarily unavailable. Please contact <a href="mailto:<?= e(CONTACT_EMAIL) ?>"><?= e(CONTACT_EMAIL) ?></a>.</p>
                     <?php elseif ($isLoggedIn): ?>

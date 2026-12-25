@@ -2260,3 +2260,21 @@ body.bundle-lightbox-open {
     .support-topbar-text { white-space: nowrap; }
     .support-topbar-btn { font-size: 0.78rem; padding: 0.1rem 0.6rem; white-space: nowrap; }
 }
+
+/* After-download gift message (includes/donation-ask.php) */
+.donation-ask {
+    position: relative;
+    background: var(--tl-yellow-soft);
+    border: 1px solid #f6dc9a;
+    padding-right: 2.5rem !important;
+}
+.donation-ask[hidden] { display: none; }
+.donation-ask-close { position: absolute; top: .75rem; right: .75rem; }
+.donation-ask .btn { min-height: 44px; display: inline-flex; align-items: center; }
+.donation-ask-amount { min-width: 4.25rem; justify-content: center; }
+@media (max-width: 575.98px) {
+    .donation-ask .d-flex > .btn-warning, .donation-ask .d-flex > .btn-outline-dark { flex: 1 1 calc(50% - .5rem); justify-content: center; }
+    .donation-ask .js-donation-ask-later.btn-link { flex: 1 1 100%; justify-content: center; }
+}
+@media print { .donation-ask { display: none !important; } }
+.support-story-photo { width: 120px; height: 120px; object-fit: cover; border-radius: 50%; }

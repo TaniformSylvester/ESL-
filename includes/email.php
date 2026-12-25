@@ -443,7 +443,9 @@ function send_bundle_purchase_email(array $user, array $bundle): bool
     $subject = 'Your ' . SITE_NAME . ' bundle purchase — ' . $bundle['title'];
 
     $body = '<p>Hi ' . e($user['first_name']) . ',</p>'
-        . '<p>Thanks for your purchase! You now have permanent access to every resource in <strong>' . e($bundle['title']) . '</strong>.</p>'
+        . (function_exists('site_is_free') && site_is_free()
+            ? '<p>Thank you for buying <strong>' . e($bundle['title']) . '</strong>. It helps keep ' . e(SITE_NAME) . ' running. You can download every resource in it any time from the bundle page.</p>'
+            : '<p>Thanks for your purchase! You now have permanent access to every resource in <strong>' . e($bundle['title']) . '</strong>.</p>')
         . '<p><a href="' . e(base_url('bundle.php?slug=' . rawurlencode($bundle['slug']))) . '">View your bundle</a></p>';
 
     return send_email($user['email'], $subject, $body);

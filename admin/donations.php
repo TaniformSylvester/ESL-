@@ -8,6 +8,7 @@ require_once __DIR__ . '/../includes/init.php';
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/admin-functions.php';
 require_once __DIR__ . '/../includes/donation-functions.php';
+require_once __DIR__ . '/../includes/upload-functions.php';
 
 require_admin();
 $admin = current_user();
@@ -50,6 +51,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash_set('success', 'Fundraising settings saved.');
             redirect('admin/donations.php');
         }
+    } elseif ($action === 'story') {
+        // "About me" on support.php: shown only once both a photo and a story are saved.
+        $story = trim((string)($_POST['support_story_text'] ?? ''));
+        $values = ['support_story_text' => mb_substr($story, 0, 1200)];
+        if (!empty($_POST['remove_photo'])) {
+            $values['support_story_photo'] = '';
+        }
+        if (!empty($_FILES['support_story_photo']['name'])) {
+            $upload = handle_upload($_FILES['support_story_photo'], UPLOAD_THUMBNAIL_PATH, ALLOWED_IMAGE_MIME_TYPES, MAX_IMAGE_SIZE_BYTES);
+            if ($upload['success'] && $upload['filename'] !== null) {
+                $values['support_story_photo'] = $upload['filename'];
+            } else {
+                $settingErrors['support_story_photo'] = $upload['error'] ?? 'The photo failed to upload.';
+            }
+        }
+        if (!$settingErrors) {
+            update_settings($values);
+            log_admin_action($admin['id'], 'update_support_story', 'Updated the About me section on the support page');
+            flash_set('success', 'Saved. The About me section shows on the support page once it has both a photo and a story.');
+            redirect('admin/donations.php');
+        }
+    } elseif (in_array($action, ['mark_test', 'mark_real'], true) && $tableReady) {
+        $id = (int)($_POST['id'] ?? 0);
+        if (set_donation_test_flag($id, $action === 'mark_test')) {
+            log_admin_action($admin['id'], $action . '_donation', ($action === 'mark_test' ? 'Marked' : 'Unmarked') . " donation #{$id} as a test");
+            flash_set('success', $action === 'mark_test' ? "Gift #{$id} is marked as a test. It no longer counts anywhere public." : "Gift #{$id} counts as a real gift again.");
+        } else {
+            flash_set('error', donations_has_test_flag() ? 'Nothing changed.' : 'Run migrations/add_donation_tracking.sql first.');
+        }
+        redirect('admin/donations.php?status=' . urlencode((string)($_POST['return_status'] ?? 'all')));
     } elseif (in_array($action, ['approve', 'reject'], true) && $tableReady) {
         $id = (int)($_POST['id'] ?? 0);
         $decision = $action === 'approve' ? 'approved' : 'rejected';
@@ -92,8 +123,19 @@ require_once __DIR__ . '/../includes/admin-header.php';
                      aria-valuenow="<?= (int)$progress['percent'] ?>" aria-valuemin="0" aria-valuemax="100">
                     <div class="progress-bar bg-warning" style="width: <?= (int)$progress['percent'] ?>%"></div>
                 </div>
-                <p class="small text-secondary mb-3"><?= (int)$progress['percent'] ?>% &middot; <?= number_format($progress['supporters']) ?> approved <?= $progress['supporters'] === 1 ? 'gift' : 'gifts' ?><?= $pendingCount ? ' &middot; <strong>' . $pendingCount . ' waiting for review</strong>' : '' ?></p>
+                <p class="small text-secondary mb-2"><?= (int)$progress['percent'] ?>% &middot; <?= number_format($progress['supporters']) ?> real approved <?= $progress['supporters'] === 1 ? 'gift' : 'gifts' ?> (tests left out)<?= $pendingCount ? ' &middot; <strong>' . $pendingCount . ' waiting for review</strong>' : '' ?></p>
+                <p class="small mb-3">
+                    <?php if ($progress['public']): ?>
+                        <span class="badge bg-success">Public</span> The total, goal and bar are shown on the site.
+                    <?php else: ?>
+                        <span class="badge bg-secondary">Hidden</span> The total, goal and bar stay hidden on the site until <?= (int)DONATION_PUBLIC_MIN_GIFTS ?> real gifts are in.
+                    <?php endif; ?>
+                </p>
+                <?php if (!donations_has_test_flag() && $tableReady): ?>
+                    <div class="alert alert-warning small py-2">Run <code>migrations/add_donation_tracking.sql</code> to be able to mark test gifts.</div>
+                <?php endif; ?>
                 <a href="<?= e(base_url('support.php')) ?>" target="_blank" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-arrow-up-right-from-square me-1"></i>View support page</a>
+                <a href="<?= e(base_url('admin/donation-stats.php')) ?>" class="btn btn-sm btn-outline-secondary"><i class="fa-solid fa-chart-simple me-1"></i>Donation stats</a>
             </div>
         </div>
     </div>
@@ -132,6 +174,35 @@ require_once __DIR__ . '/../includes/admin-header.php';
                 </form>
             </div>
         </div>
+    </div>
+</div>
+
+<?php $storyPhoto = get_setting('support_story_photo', ''); $storyText = get_setting('support_story_text', ''); ?>
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-body">
+        <h2 class="h6 fw-bold text-uppercase text-secondary mb-1">About me (support page)</h2>
+        <p class="small text-secondary mb-3">Your photo and a short story, in your own words. This section stays hidden on the support page until both are filled in.
+            <?= support_story() ? '<span class="badge bg-success">Shown</span>' : '<span class="badge bg-secondary">Hidden</span>' ?></p>
+        <form method="post" action="<?= e(base_url('admin/donations.php')) ?>" enctype="multipart/form-data">
+            <?php csrf_field(); ?>
+            <input type="hidden" name="action" value="story">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold" for="support_story_photo">Photo</label>
+                    <?php if ($storyPhoto !== ''): ?>
+                        <div class="mb-2"><img src="<?= e(UPLOAD_THUMBNAIL_URL . '/' . rawurlencode($storyPhoto)) ?>" alt="" style="width:96px;height:96px;object-fit:cover;border-radius:50%;"></div>
+                        <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="remove_photo" value="1" id="remove_photo"><label class="form-check-label small" for="remove_photo">Remove photo</label></div>
+                    <?php endif; ?>
+                    <input type="file" class="form-control <?= isset($settingErrors['support_story_photo']) ? 'is-invalid' : '' ?>" id="support_story_photo" name="support_story_photo" accept="image/jpeg,image/png,image/webp">
+                    <?php if (isset($settingErrors['support_story_photo'])): ?><div class="invalid-feedback"><?= e($settingErrors['support_story_photo']) ?></div><?php endif; ?>
+                </div>
+                <div class="col-md-8">
+                    <label class="form-label small fw-semibold" for="support_story_text">Your story (up to 1,200 characters)</label>
+                    <textarea class="form-control" id="support_story_text" name="support_story_text" rows="4" maxlength="1200" placeholder="Who you are and why you started TeachLuma."><?= e($storyText) ?></textarea>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary mt-3">Save</button>
+        </form>
     </div>
 </div>
 
@@ -189,6 +260,7 @@ require_once __DIR__ . '/../includes/admin-header.php';
                             $label = $d['status'] === 'pending' && $d['method'] === 'stripe' ? 'Not paid' : ucfirst($d['status']);
                             ?>
                             <span class="badge <?= e($badge) ?>"><?= e($label) ?></span>
+                            <?php if (!empty($d['is_test'])): ?><span class="badge bg-dark ms-1" title="Left out of every public total and count">Test</span><?php endif; ?>
                             <?php if (!empty($d['admin_note'])): ?><div class="small text-secondary mt-1"><?= e($d['admin_note']) ?></div><?php endif; ?>
                         </td>
                         <td class="text-nowrap">
@@ -209,6 +281,16 @@ require_once __DIR__ . '/../includes/admin-header.php';
                                         <button type="submit" class="btn btn-sm btn-danger">Confirm Reject</button>
                                     </form>
                                 </div>
+                            <?php endif; ?>
+                            <?php if (donations_has_test_flag()): ?>
+                                <form method="post" action="<?= e(base_url('admin/donations.php')) ?>" class="d-inline"
+                                      onsubmit="return confirm(<?= e(json_encode(sprintf('%s gift #%d (%s, %s, %s)?', !empty($d['is_test']) ? 'Count as real:' : 'Mark as a test:', (int)$d['id'], format_date($d['created_at'], 'd M Y H:i'), format_baht((float)$d['amount']), $d['method'] === 'stripe' ? 'card' : 'PromptPay'))) ?>);">
+                                    <?php csrf_field(); ?>
+                                    <input type="hidden" name="action" value="<?= !empty($d['is_test']) ? 'mark_real' : 'mark_test' ?>">
+                                    <input type="hidden" name="id" value="<?= (int)$d['id'] ?>">
+                                    <input type="hidden" name="return_status" value="<?= e($status) ?>">
+                                    <button type="submit" class="btn btn-sm btn-link text-secondary p-0 ms-1"><?= !empty($d['is_test']) ? 'Not a test' : 'Mark as test' ?></button>
+                                </form>
                             <?php endif; ?>
                         </td>
                     </tr>

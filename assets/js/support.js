@@ -12,6 +12,17 @@
 (function () {
     'use strict';
 
+    // Just gave (PromptPay slip uploaded, or back from a paid card
+    // checkout): don't show the after-download gift message for 90 days.
+    if (/[?&]thanks=(promptpay|card)\b/.test(window.location.search)) {
+        try {
+            var until = Date.now() + 90 * 86400000;
+            if (until > (parseInt(localStorage.getItem('tlGiftAskHiddenUntil') || '0', 10) || 0)) {
+                localStorage.setItem('tlGiftAskHiddenUntil', String(until));
+            }
+        } catch (e) {}
+    }
+
     var form = document.getElementById('donation-form');
     if (!form) {
         return;
@@ -164,6 +175,18 @@
         clearTimeout(timer);
         timer = setTimeout(render, 250);
     });
+
+    // Arrived from "Other amount" in the after-download message.
+    // Focus once the page (and its #give jump) has finished loading, or the
+    // browser's own scroll-to-#give can take focus back.
+    if (form.getAttribute('data-focus-other') === '1') {
+        var focusOther = function () { amountInput.focus({ preventScroll: true }); };
+        if (document.readyState === 'complete') {
+            focusOther();
+        } else {
+            window.addEventListener('load', function () { window.setTimeout(focusOther, 0); });
+        }
+    }
 
     // The QR library loads with defer as well; draw once everything is in.
     if (document.readyState === 'complete') {

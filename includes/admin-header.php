@@ -22,6 +22,7 @@ $navItems = [
     ['label' => 'Resource Automation', 'href' => 'admin/automation.php', 'icon' => 'fa-robot',     'match' => ['automation.php', 'automation-item.php']],
     ['label' => 'Payments',       'href' => 'admin/payments.php',    'icon' => 'fa-money-bill',   'match' => ['payments.php']],
     ['label' => 'Donations',      'href' => 'admin/donations.php',   'icon' => 'fa-mug-hot',      'match' => ['donations.php', 'donation-slip.php']],
+    ['label' => 'Donation stats', 'href' => 'admin/donation-stats.php', 'icon' => 'fa-chart-simple', 'match' => ['donation-stats.php']],
     ['label' => 'Subscriptions',  'href' => 'admin/subscriptions.php', 'icon' => 'fa-id-card',    'match' => ['subscriptions.php']],
     ['label' => 'Settings',       'href' => 'admin/settings.php',    'icon' => 'fa-gear',         'match' => ['settings.php']],
 ];

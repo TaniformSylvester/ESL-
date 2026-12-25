@@ -63,6 +63,7 @@
 <script src="<?= e(versioned_asset_url('js/favorites.js')) ?>"></script>
 <script src="<?= e(versioned_asset_url('js/reviews.js')) ?>"></script>
 <script src="<?= e(versioned_asset_url('js/downloads.js')) ?>"></script>
+<script src="<?= e(versioned_asset_url('js/donation-ask.js')) ?>"></script>
 <script src="<?= e(versioned_asset_url('js/video-embed.js')) ?>"></script>
 <script src="<?= e(versioned_asset_url('js/teacher-tools.js')) ?>"></script>
 <script src="<?= e(versioned_asset_url('js/bundle-gallery.js')) ?>"></script>
