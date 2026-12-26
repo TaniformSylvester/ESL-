@@ -37,3 +37,6 @@ __pycache__/
 
 # Deployment packages handed to the site owner (never committed)
 /*-deploy.zip
+
+# Edited social videos (large files, kept out of git)
+social-videos/edited/
