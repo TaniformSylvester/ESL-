@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" role="img" aria-label="Opposites and Synonyms">
+  <defs><linearGradient id="osBg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#4f46e5"/><stop offset="100%" stop-color="#3730a3"/></linearGradient></defs>
+  <rect width="400" height="225" fill="url(#osBg)"/>
+  <circle cx="360" cy="30" r="62" fill="#fff" opacity=".07"/><circle cx="30" cy="200" r="55" fill="#fff" opacity=".07"/>
+  <g transform="translate(108 96) rotate(-6)">
+    <rect x="-70" y="-44" width="140" height="88" rx="16" fill="#fff"/>
+    <text x="0" y="14" font-family="Arial, sans-serif" font-size="38" font-weight="800" fill="#dc2626" text-anchor="middle">HOT</text>
+  </g>
+  <g transform="translate(292 96) rotate(6)">
+    <rect x="-70" y="-44" width="140" height="88" rx="16" fill="#fff"/>
+    <text x="0" y="14" font-family="Arial, sans-serif" font-size="36" font-weight="800" fill="#2563eb" text-anchor="middle">COLD</text>
+  </g>
+  <g transform="translate(200 96)"><circle r="24" fill="#FBB829"/><path d="M-13 0h26M-13 0l7-7M-13 0l7 7M13 0l-7-7M13 0l-7 7" stroke="#172A6E" stroke-width="3.5" stroke-linecap="round" fill="none"/></g>
+  <g font-family="Arial, sans-serif" font-weight="800" text-anchor="middle">
+    <rect x="96" y="164" width="88" height="38" rx="19" fill="#fff" opacity=".18"/><text x="140" y="189" font-size="17" fill="#fff">big</text>
+    <text x="200" y="190" font-size="22" fill="#FBB829">=</text>
+    <rect x="216" y="164" width="88" height="38" rx="19" fill="#fff" opacity=".18"/><text x="260" y="189" font-size="17" fill="#fff">large</text>
+  </g>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" role="img" aria-label="Life Cycle Line-Up">
+  <defs><linearGradient id="lcBg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#34D399"/><stop offset="100%" stop-color="#047857"/></linearGradient></defs>
+  <rect width="400" height="225" fill="url(#lcBg)"/>
+  <circle cx="360" cy="35" r="60" fill="#fff" opacity=".06"/><circle cx="30" cy="190" r="55" fill="#fff" opacity=".06"/>
+  <g font-size="36" text-anchor="middle"><text x="62" y="100">🥚</text><text x="152" y="100">🐛</text><text x="332" y="100">🦋</text></g>
+  <g transform="translate(242 86) rotate(-12)"><ellipse rx="13" ry="22" fill="#A3E635" stroke="#365314" stroke-width="3"/><path d="M-6 -8 Q0 -4 6 -8 M-6 4 Q0 8 6 4" fill="none" stroke="#365314" stroke-width="2"/><line x1="0" y1="-22" x2="0" y2="-32" stroke="#fff" stroke-width="3"/></g>
+  <g fill="#fff" font-family="Arial, sans-serif" font-size="26" font-weight="800" text-anchor="middle" opacity=".9"><text x="107" y="92">→</text><text x="197" y="92">→</text><text x="287" y="92">→</text></g>
+  <g font-family="Arial, sans-serif" font-weight="800" text-anchor="middle"><rect x="100" y="152" width="200" height="46" rx="14" fill="#FBB829"/><text x="200" y="184" font-size="24" fill="#172A6E">egg → butterfly</text></g>
+</svg>
