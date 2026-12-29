@@ -542,6 +542,34 @@ function record_donation_event(string $event, ?int $amount = null): bool
  *
  * @return array<string, mixed>
  */
+/**
+ * When the message tracking began: the earlier of the day donation_events
+ * was created (information_schema) and its first recorded event. Null if
+ * neither is known.
+ */
+function donation_tracking_started(): ?string
+{
+    $db = getDB();
+    $dates = [];
+    try {
+        $created = $db->query(
+            "SELECT CREATE_TIME FROM information_schema.TABLES
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'donation_events'"
+        )->fetchColumn();
+        if ($created) {
+            $dates[] = (string)$created;
+        }
+    } catch (PDOException $e) {
+        // Some hosts hide information_schema; the first event still works.
+    }
+    $first = $db->query('SELECT MIN(created_at) FROM donation_events')->fetchColumn();
+    if ($first) {
+        $dates[] = (string)$first;
+    }
+    // The earlier one: a rebuilt table gets a newer CREATE_TIME.
+    return $dates ? min($dates) : null;
+}
+
 function donation_funnel_stats(int $days = 30): array
 {
     $db = getDB();
@@ -550,6 +578,7 @@ function donation_funnel_stats(int $days = 30): array
         'days'            => $days,
         'downloads'       => 0,
         'unique_downloaders' => 0,
+        'downloads_from'  => null,   // set when tracking began inside the period
         'events_ready'    => donation_events_ready(),
         'shown'           => 0,
         'maybe_later'     => 0,
@@ -564,8 +593,18 @@ function donation_funnel_stats(int $days = 30): array
     }
     $stats['amount_clicks']['other'] = 0;
 
+    // The message is only recorded since donation_events was created. Until
+    // that is a full period ago, count downloads from the same day, so the
+    // percentages compare the same days.
+    $downloadsSince = $since;
+    $trackingStart = $stats['events_ready'] ? donation_tracking_started() : null;
+    if ($trackingStart !== null && $trackingStart > $since) {
+        $downloadsSince = $trackingStart;
+        $stats['downloads_from'] = $trackingStart;
+    }
+
     $stmt = $db->prepare('SELECT COUNT(*) FROM downloads WHERE downloaded_at >= ?');
-    $stmt->execute([$since]);
+    $stmt->execute([$downloadsSince]);
     $stats['downloads'] = (int)$stmt->fetchColumn();
 
     // Different people who downloaded (by account, or by IP for any download
@@ -575,7 +614,7 @@ function donation_funnel_stats(int $days = 30): array
          FROM downloads d LEFT JOIN users u ON u.id = d.user_id
          WHERE d.downloaded_at >= ? AND (u.role IS NULL OR u.role <> 'admin')"
     );
-    $stmt->execute([$since]);
+    $stmt->execute([$downloadsSince]);
     $stats['unique_downloaders'] = (int)$stmt->fetchColumn();
 
     if ($stats['events_ready']) {

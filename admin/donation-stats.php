@@ -36,6 +36,10 @@ require_once __DIR__ . '/../includes/admin-header.php';
 ?>
 <p class="text-secondary">The last <?= (int)$s['days'] ?> days. Test gifts are left out<?= $s['tests_left_out'] ? ' (' . (int)$s['tests_left_out'] . ' in this period)' : '' ?>.</p>
 
+<?php if ($s['downloads_from'] !== null): ?>
+    <p class="small text-secondary">The message has only been recorded since <?= e(format_date($s['downloads_from'])) ?>, so Downloads and Unique downloaders are counted from that day too. From <?= e(format_date(date('Y-m-d H:i:s', strtotime($s['downloads_from']) + (int)$s['days'] * 86400))) ?> on, all rows cover the full <?= (int)$s['days'] ?> days.</p>
+<?php endif; ?>
+
 <?php if (!$s['events_ready'] || !donations_has_test_flag()): ?>
     <div class="alert alert-warning">Run <code>migrations/add_donation_tracking.sql</code> in phpMyAdmin to start recording the message and to leave test gifts out.</div>
 <?php endif; ?>
@@ -51,7 +55,7 @@ require_once __DIR__ . '/../includes/admin-header.php';
                     <td class="fw-semibold">Downloads</td>
                     <td class="text-end"><?= number_format($s['downloads']) ?></td>
                     <td class="text-end text-secondary">–</td>
-                    <td class="small text-secondary">Every download the server sent</td>
+                    <td class="small text-secondary">Every download the server sent<?= $s['downloads_from'] !== null ? ' since ' . e(format_date($s['downloads_from'])) : '' ?></td>
                 </tr>
                 <tr>
                     <td class="fw-semibold">Unique downloaders</td>
