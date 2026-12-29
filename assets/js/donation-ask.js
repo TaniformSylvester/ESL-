@@ -59,6 +59,9 @@
         window.setTimeout(function () {
             box.hidden = false;
             box.dataset.shown = '1';
+            // Seeing it once is enough: don't show it again for 7 days, even
+            // if the visitor never closes it and moves on to another resource.
+            hideFor(7);
             // Screen readers: announce the message without moving focus
             // away from where the visitor is.
             var live = document.querySelector('.js-donation-ask-live');
