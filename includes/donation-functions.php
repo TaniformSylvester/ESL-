@@ -549,6 +549,7 @@ function donation_funnel_stats(int $days = 30): array
     $stats = [
         'days'            => $days,
         'downloads'       => 0,
+        'unique_downloaders' => 0,
         'events_ready'    => donation_events_ready(),
         'shown'           => 0,
         'maybe_later'     => 0,
@@ -566,6 +567,16 @@ function donation_funnel_stats(int $days = 30): array
     $stmt = $db->prepare('SELECT COUNT(*) FROM downloads WHERE downloaded_at >= ?');
     $stmt->execute([$since]);
     $stats['downloads'] = (int)$stmt->fetchColumn();
+
+    // Different people who downloaded (by account, or by IP for any download
+    // without one), admins left out: they never see the message.
+    $stmt = $db->prepare(
+        "SELECT COUNT(DISTINCT COALESCE(CONCAT('u', d.user_id), CONCAT('ip', d.ip_address)))
+         FROM downloads d LEFT JOIN users u ON u.id = d.user_id
+         WHERE d.downloaded_at >= ? AND (u.role IS NULL OR u.role <> 'admin')"
+    );
+    $stmt->execute([$since]);
+    $stats['unique_downloaders'] = (int)$stmt->fetchColumn();
 
     if ($stats['events_ready']) {
         $stmt = $db->prepare('SELECT event, amount, COUNT(*) AS n FROM donation_events WHERE created_at >= ? GROUP BY event, amount');

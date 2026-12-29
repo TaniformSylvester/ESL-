@@ -4,6 +4,7 @@
  * days, test gifts always left out.
  *
  *   Downloads             downloads table (every real download is logged there)
+ *   Unique downloaders    distinct accounts (or IPs) in it, admins left out
  *   Message shown         donation_events: ask_shown
  *   Amount clicked        donation_events: ask_amount_click (per amount, "Other")
  *   "Maybe later"         donation_events: ask_maybe_later
@@ -53,9 +54,15 @@ require_once __DIR__ . '/../includes/admin-header.php';
                     <td class="small text-secondary">Every download the server sent</td>
                 </tr>
                 <tr>
+                    <td class="fw-semibold">Unique downloaders</td>
+                    <td class="text-end"><?= number_format($s['unique_downloaders']) ?></td>
+                    <td class="text-end"><?= $pct($s['unique_downloaders'], $s['downloads']) ?></td>
+                    <td class="small text-secondary">Different people who downloaded (by account), admins left out</td>
+                </tr>
+                <tr>
                     <td class="fw-semibold">Message shown</td>
                     <td class="text-end"><?= number_format($s['shown']) ?></td>
-                    <td class="text-end"><?= $pct($s['shown'], $s['downloads']) ?></td>
+                    <td class="text-end"><?= $pct($s['shown'], $s['unique_downloaders']) ?></td>
                     <td class="small text-secondary">After-download message appeared (not shown again for 7 or 90 days, or to admins)</td>
                 </tr>
                 <tr>
