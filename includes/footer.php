@@ -67,6 +67,14 @@
 <script src="<?= e(versioned_asset_url('js/video-embed.js')) ?>"></script>
 <script src="<?= e(versioned_asset_url('js/teacher-tools.js')) ?>"></script>
 <script src="<?= e(versioned_asset_url('js/bundle-gallery.js')) ?>"></script>
+<?php
+// Happy New Year 2027 greeting: loaded only around January 2027 (a day either side,
+// so every time zone gets the whole month); the script itself checks the visitor's
+// own date and shows the greeting only in January 2027.
+$today = date('Y-m-d');
+if ($today >= '2026-12-31' && $today <= '2027-02-01'): ?>
+<script src="<?= e(versioned_asset_url('js/new-year.js')) ?>"></script>
+<?php endif; ?>
 <?php if (GA_ENABLED && GA_MEASUREMENT_ID !== ''): ?>
 <script src="<?= e(versioned_asset_url('js/analytics.js')) ?>"></script>
 <?php endif; ?>
